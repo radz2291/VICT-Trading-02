@@ -1,0 +1,15 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "canvasPixel": "#f9baf4",
+  "resizedPlotFont": "22px monospace",
+  "popupState": {
+    "scope": "second",
+    "surface": "#f9baf4",
+    "font": "monospace"
+  },
+  "themeKeptDrawingBytes": true,
+  "activeReplayUnmountKeptBytes": true,
+  "otherMountKeptBytes": true,
+  "remountRestoredReplay": true,
+  "errors": []
+}
