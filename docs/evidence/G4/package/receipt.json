@@ -1,0 +1,29 @@
+{
+  "modeIsolation": "replay and paper refuse each other’s commands",
+  "durableDecisionCount": 1,
+  "gapFillCount": 0,
+  "recovery": "read-only restart; same command resumes pending commit and later replay is byte-idempotent",
+  "simulatedFills": [
+    {
+      "reason": "entry",
+      "fillPrice": 103.1,
+      "commission": 1
+    },
+    {
+      "reason": "stop-first",
+      "fillPrice": 97.9,
+      "commission": 1
+    }
+  ],
+  "finalCash": 9987.599999999999,
+  "mechanicalPaper": {
+    "ruleCalls": 1,
+    "ruleId": "0a14b07455a1efa9d1dbb58a286626a8e08e3dc5afec65330c3fafa76663e418",
+    "fills": 1
+  },
+  "retainedBacktest": {
+    "identity": "50fc18824d6693e7437b041fed0f2419759c07791866bedefd4ca1fc52cfff05",
+    "fills": 6,
+    "exactResult": true
+  }
+}

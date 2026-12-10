@@ -1,0 +1,13 @@
+# VTRADE-007 and VTRADE-008 combined package proof
+
+Trading Kit 0.4.0 ships the new typed `/simulation` and `/decision-evidence` public exports. The [engine proof](../engine/README.md) covers simulated fills and mode isolation. The [evidence proof](../decision-evidence/README.md) covers capture, typed observations, atomic durability and recovery. The existing chart app still consumes the independently verified 0.3.0 archive.
+
+The delivered 0.4.0 archive SHA-256 is `353b5a321b5f03c968610e991a7d163511316fe2c77bf3e28dc431eadab00592`. The external [package lock](consumer/package-lock.json) SHA-256 is `06fe3800ca781fbeb0554e440651c36ed98a65d6960f75f68eb794db08f9cdb7`. The lock resolves both versions from their checked-in archives. The standalone consumer installed 10 packages with Node 22.23.5 and npm 10.9.9 using a warm offline cache. TypeScript 5.9.3 validated the combined public API in strict NodeNext mode.
+
+The [installed receipt](receipt.json) records the combined result. The two modes refused each other's commands. A missing slot produced zero fills. A two-unit buy admitted at the first close filled on the next complete candle at 103.10. That candle touched both bracket levels, so the stop filled at 97.90. Two commissions of 1 yielded 9,987.60 in cash and a flat position. A forced interruption before the ledger's final atomic write left the command pending and the committed fills empty. Reopening the ledger and retrying the same ID committed the two fills once. A second replay returned the same receipt with byte-identical storage. A separate paper QuickJS rule evaluated once, survived replay of the same command ID and filled one order without changing the replay ledger. The 0.4.0 and 0.3.0 G3 backtest results matched exactly, including six fills and the original run ID.
+
+The kit check, build and 42 tests passed. The carried G3 deep-recursion test can print QuickJS's disposal assertion before the harness reports the expected contained stack overflow. The exit code and assertions passed. This checkpoint covers the engine and evidence packages. The full G4 product walkthrough and its independent verdict are pending.
+
+## Reproduce
+
+Run `./reproduce.ps1` from this evidence directory. It copies the delivered archives, lock, consumer probe and the generated G3 hand fixture into a fresh directory outside the repository and runs the same type and runtime checks. To run the 42 source tests, use `npm ci --ignore-scripts`, `npm run check`, `npm run build` and `node --test test/g3.test.mjs test/g4-simulation.test.mjs test/g4-decision-evidence.test.mjs` in `packages/trading-kit`.

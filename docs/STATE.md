@@ -1,5 +1,9 @@
 # Current state and decision register
 
+## G4 engine and decision evidence checkpoint, 10 December 2026
+
+VTRADE-007 and VTRADE-008 delivered the simulation and decision-evidence boundaries in Trading Kit 0.4.0. The [combined installed proof](evidence/G4/package/README.md) verifies deterministic fills, mode separation, atomic restart and retry, mechanical receipt durability, strict public types and exact preservation of the G3 hand-calculated backtest. The release files pin the packed archive and the custom consumer lock. The owner directed work to stop after VTRADE-008. Product presentation (VTRADE-009) and independent G4 gate verification (VTRADE-010) remain pending.
+
 ## G3-R independent verdict, 10 December 2026
 
 **PASS WITH NON-BLOCKING FINDINGS** on `3834ae1570d6deadc7d98ff2585ef25cc039a20d`. The fresh VTRADE-006 verifier repeated the product and external consumer checks, compared market and backtest output with the independent required-slot oracle, tested poisoned future data and verified package repacks. The exact release archive includes the repaired public TypeScript controller entry. The 21 product checks and seven adversarial browser scenarios passed. The 16-step legacy reference receipt matched its baseline byte for byte. [Independent report and remaining findings](evidence/G3-R/independent/README.md).

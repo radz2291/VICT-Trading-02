@@ -7,7 +7,15 @@ Headless **replay capability** for a market-data workspace: a market-time replay
 - Does NOT import `@vict-trading/chart-workspace` and is not imported by it (D-002 rule R4). The consumer app composes both.
 
 > **NOT published to npm.** Install from the packed artifact path only:
-> `npm install @vict-trading/trading-kit@file:/absolute/path/to/vict-trading-trading-kit-0.3.0.tgz`
+> `npm install @vict-trading/trading-kit@file:/absolute/path/to/vict-trading-trading-kit-0.4.0.tgz`
+
+## Simulation and decision evidence in 0.4.0
+
+Import `createSimulation` from `@vict-trading/trading-kit/simulation`. Supply an immutable, generated or licensed candle source, source revision, mode, account, stream, market bounds and fill assumptions. Commands bind to that scope and an explicit clock. `apply` handles manual entry, advance and finish. `applyRuleCommand` accepts a serializable rule request and its pinned local script runtime. An accepted state transition returns the new snapshot and a receipt with order and fill deltas.
+
+Import `createDecisionEvidenceStore` and `decisionEvidenceKey` from `@vict-trading/trading-kit/decision-evidence`. Supply the matching initial state, the pure transition adapter, a capture of the closed bars visible to the decision, and an atomic compare-and-swap port. Provide an authenticated detector callback for detector-based decisions. The store commits state, receipts and evidence together. After interruption, load the journal and retry the same pending command ID and payload. Use a distinct storage key per mode and execution scope.
+
+See [engine semantics and hand-derived fills](../../docs/evidence/G4/engine/README.md) and the [combined clean consumer proof](../../docs/evidence/G4/package/README.md). The chart app remains on its verified G3-R package set.
 
 ## Current, replay and script workspaces in 0.3.0
 
