@@ -10,7 +10,7 @@
 
 **Evidence:** VTRADE-007 owns hand-calculated fills, replay/backtest parity and mode isolation. VTRADE-008 owns immutable take, decline and manually marked evidence and restart reconciliation. VTRADE-009 owns chart-linked paper and replay UI through scoped VICT commands. VTRADE-010 independently tries to falsify the exact integrated candidate, including restart, duplicate protection and both directions of cross-mode refusal. Integrate and push to scoped Trading GitHub branches. G5 starts after the G4 verdict and its own handoff.
 
-**Current execution limit:** the owner directed completion through VTRADE-008 only. Submit the engine and evidence deliveries, then hold VTRADE-009 pending further direction.
+**Current execution limit:** the owner accepted VTRADE-007 and VTRADE-008 and directed “OK proceed with G4 completion.” Resume at verified package delivery `b153dcf5437deaab49af2a4bee869fbe4402b526`. Complete VTRADE-009 chart-based simulation and VTRADE-010 independent G4 verification under the accepted rules above. Stop after the G4 verdict and review handoff.
 
 ## VTRADE-001 · G3-R handoff, 10 December 2026
 
