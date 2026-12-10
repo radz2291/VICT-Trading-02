@@ -1,0 +1,50 @@
+{
+  "source": "8176793b12b7eb176067ec03d7ecbceb0ad8c7d9",
+  "filename": "vict-trading-trading-kit-0.3.0.tgz",
+  "bytes": 59771,
+  "sha256": "d28ab112b381ca4eafbbf8839288d91dc93c7d67e853a549bd91ac5ac1f5e5b7",
+  "integrity": "sha512-pMblMcO8qlwlR/gYU4uLByoV4pQsB3waKwcY02K03c0xLt1jGL1ehtEFbNjn5Za0Oy0uUwGEstYnWr10wYeBaA==",
+  "entries": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./storage": {
+      "types": "./dist/storage.d.ts",
+      "default": "./dist/storage.js"
+    }
+  },
+  "runtimeExports": [
+    "BUILTIN_INDICATORS",
+    "DEFAULT_RUNTIME_LIMITS",
+    "DRIVER_SOURCE",
+    "MAX_RUN_BARS",
+    "QUICKJS_VERSION",
+    "RUNNER_KIND",
+    "RUNNER_VERSION",
+    "ReplaySession",
+    "TF_SECONDS",
+    "canonicalJson",
+    "createDataSession",
+    "createQuickJsScriptRuntime",
+    "createReplayClock",
+    "createScriptWorkspace",
+    "dataRevision",
+    "readMarketFrame",
+    "runBacktest",
+    "runIdentity",
+    "scriptRevision",
+    "sha256Hex",
+    "stampReplayCreation",
+    "visibilityAt",
+    "visibilityInReplay"
+  ],
+  "storageExports": [
+    "createStorageRecordPort",
+    "createStorageReplayPort"
+  ],
+  "dependencies": {
+    "quickjs-emscripten": "^0.32.0"
+  },
+  "lockedQuickJs": "0.32.0"
+}
