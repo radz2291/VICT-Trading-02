@@ -2,6 +2,8 @@
 
 ## G3-R qualification, 10 December 2026
 
+The product consumer was assembled for VTRADE-005 from source `22d0675c6d971e8eb6cb5cfef0f101caebc4ec99`. It installs Workspace Svelte 0.2.0 archive SHA-256 `3244cb6d38995c242b80c7f99f8e2a1e51657a1399b900b31e5dfa29d018f8f5`. The [20-step product walkthrough](evidence/G3-R/consumer/README.md) and [external installed consumer](evidence/G3-R/external-consumer/README.md) passed. The external check exercised storage and permission refusals and unchanged bytes, canonical source edit, distinct mounts and themes, reload, teardown and the replay round trip. This is VTRADE-005 review evidence. The G3-R gate is open pending VTRADE-006 independent verification.
+
 VTRADE-002 was accepted. The VTRADE-003 chart packages and VTRADE-004 market-time/script package were integrated at `8d577b9818a9750067b2e645ef17b391c0fe85c4`. All three packages installed together in an external consumer and the kit-fed two-chart browser proof passed. [Integration receipt and exact package lock](evidence/G3-R/package-integration/README.md). The legacy host is pinned to the prior archives and repeated all 16 walkthrough checks with byte-identical results. [Legacy browser proof](evidence/G3-R/legacy-browser/README.md). Product assembly (VTRADE-005) and independent G3-R verification (VTRADE-006) remain open.
 
 The selected Foundry baseline is qualified for the first slice. Eight packed artifacts passed clean install and repack checks. The stock catalog exposed 80 components. A stock button dispatched one accepted and one refused mutation in Chrome. [Qualification, package pins, lock and receipts](evidence/G3-R/foundry/README.md). [Existing trading exports and market-time evidence](evidence/G3-R/baseline-2026-12-10/README.md).
