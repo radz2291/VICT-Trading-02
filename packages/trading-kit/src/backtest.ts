@@ -25,6 +25,7 @@ import { createDataSession, type DataSession } from './data.js';
 import { readMarketFrame } from './market-frame.js';
 import { createReplayClock, type ReplayClock } from './clock.js';
 import { dataRevision, runIdentity, type RunIdentity } from './identity.js';
+import { executeFill, type PositionBook } from './fill.js';
 import { DEFAULT_RUNTIME_LIMITS, DRIVER_SOURCE, deriveGuestSeed, type RuntimeLimits, type ScriptRuntime } from './script.js';
 import type {
 	Bar,
@@ -114,6 +115,21 @@ const canonicalOfInputs = (inputs: Record<string, number | string | boolean>): s
 	JSON.stringify(Object.keys(inputs).sort().map((k) => [k, inputs[k]]));
 
 export async function runBacktest(config: BacktestConfig): Promise<BacktestResult> {
+	return runBacktestDriver(config);
+}
+
+/** Kit-internal rule projection. This shares the original sandbox and clock path. */
+export function evaluateBacktestRule(
+	config: BacktestConfig,
+	bookAtBar: (bar: Bar) => PositionBook
+): Promise<BacktestResult> {
+	return runBacktestDriver(config, bookAtBar);
+}
+
+async function runBacktestDriver(
+	config: BacktestConfig,
+	bookAtBar?: (bar: Bar) => PositionBook
+): Promise<BacktestResult> {
 	const limits: RuntimeLimits = { ...DEFAULT_RUNTIME_LIMITS, ...config.limits };
 	const engine = config.engine ?? { kind: RUNNER_KIND, version: RUNNER_VERSION };
 	const runtime = { kind: config.runtime.kind, version: config.runtime.version };
@@ -248,34 +264,9 @@ export async function runBacktest(config: BacktestConfig): Promise<BacktestResul
 		if (!pending) return;
 		const o = pending;
 		pending = null;
-		const sign = o.side === 'buy' ? 1 : -1;
-		const spreadCost = config.fill.spread / 2;
-		const slippageCost = config.fill.slippage;
-		const fillPrice = bar.open + sign * (spreadCost + slippageCost);
-		const commission = config.fill.commission;
-		cash -= sign * o.size * fillPrice;
-		cash -= commission;
-		const prevPosition = position;
-		position = prevPosition + sign * o.size;
-		if (prevPosition === 0 || Math.sign(prevPosition) !== sign) {
-			avgPrice = fillPrice;
-		} else {
-			avgPrice = (avgPrice * Math.abs(prevPosition) + fillPrice * o.size) / (Math.abs(prevPosition) + o.size);
-		}
-		trades.push({
-			side: o.side,
-			size: o.size,
-			signalBarTime: o.signalBarTime,
-			fillBarTime: bar.time,
-			basePrice: bar.open,
-			fillPrice,
-			spreadCost,
-			slippageCost,
-			commission,
-			positionAfter: position,
-			cashAfter: cash,
-			simulated: true
-		});
+		const result = executeFill({ cash, position, avgPrice }, o, bar.time, bar.open, config.fill);
+		({ cash, position, avgPrice } = result.book);
+		trades.push(result.fill);
 	};
 
 	// PRE step for bar i — runs before the guest sees bar i
@@ -383,15 +374,18 @@ export async function runBacktest(config: BacktestConfig): Promise<BacktestResul
 				return kitFatalJson('SCRIPT_ERROR', `api.order failed: ${(e as Error).message}`);
 			}
 		},
-		state: () =>
-			JSON.stringify({
-				position,
-				avgPrice,
-				cash,
-				equity: currentIndex >= 0 ? cash + position * runBars[currentIndex].close : cash,
+		state: () => {
+			const bar = runBars[currentIndex];
+			const book = bar && bookAtBar ? bookAtBar(bar) : { cash, position, avgPrice };
+			return JSON.stringify({
+				position: book.position,
+				avgPrice: book.avgPrice,
+				cash: book.cash,
+				equity: bar ? book.cash + book.position * bar.close : book.cash,
 				barIndex: currentIndex,
 				barTime: currentIndex >= 0 ? runBars[currentIndex].time : null
-			}),
+			});
+		},
 		complete: () => {
 			if (runBars.length > 0) markEquity(runBars.length - 1); // last bar's close
 			if (pending) {
