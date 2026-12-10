@@ -1,5 +1,9 @@
 # Current state and decision register
 
+## G4 simulation UI candidate, 10 December 2026
+
+The product simulation UI at `988661ccae2072968229b48cd6790d58714a7c49` composes Trading Kit 0.4.0 with Workspace Svelte 0.3.0. The [VTRADE-009 builder walkthrough](evidence/G4/consumer/README.md) and [integration browser proof](evidence/G4/ui-integration/README.md) exercise simulated replay and paper, explicit admission and fill, costs and protection on chart, detector decline, a mechanical rule, interrupted write recovery and corrupted-account isolation. The existing 21-check G3-R browser suite passed on the same build. The assembled candidate is for VTRADE-009 review. VTRADE-010 owns the independent G4 verdict.
+
 ## G4 engine and decision evidence checkpoint, 10 December 2026
 
 VTRADE-007 and VTRADE-008 delivered the simulation and decision-evidence boundaries in Trading Kit 0.4.0. The [combined installed proof](evidence/G4/package/README.md) verifies deterministic fills, mode separation, atomic restart and retry, mechanical receipt durability, strict public types and exact preservation of the G3 hand-calculated backtest. The release files pin the packed archive and the custom consumer lock. The owner directed work to stop after VTRADE-008. Product presentation (VTRADE-009) and independent G4 gate verification (VTRADE-010) remain pending.
