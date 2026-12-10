@@ -1,0 +1,58 @@
+{
+  "node": "v22.23.5",
+  "packages": [
+    {
+      "id": "@vict-trading/chart-workspace",
+      "version": "0.1.2",
+      "archiveSha256": "2f402c31222c28ed0287094ced26fcc35ff54588cba978fa53af91a5ee6c1dd4",
+      "integrity": "sha512-MuT5KdbZRi8yPSWApADwJ2pc3KoGGs1EddP3Uf5Zrhe7CzdRPdqXPWKlPYJ+zcc2V9p4LnREOqqCD06Dp3vzng==",
+      "runtimeExports": [
+        "DrawingWorkspace",
+        "createChart",
+        "isBar",
+        "isFiniteNumber",
+        "isNonEmptyString",
+        "isPriceLevel",
+        "validateCreateInput",
+        "validateUpdateInput"
+      ]
+    },
+    {
+      "id": "@vict-trading/trading-kit",
+      "version": "0.2.2",
+      "archiveSha256": "609a945c61131ee83451ea53e7675a97b5c357676636c2f3953e2c6a49763b10",
+      "integrity": "sha512-RgGlKPJQaagCDcWRcn+Y/yhq6T/1r9Thokvp2l1OOt5NsnbEylVhLJJ0/wyWcwD8llA8J/wPiQIf/38W9Yz65g==",
+      "runtimeExports": [
+        "DEFAULT_RUNTIME_LIMITS",
+        "DRIVER_SOURCE",
+        "MAX_RUN_BARS",
+        "QUICKJS_VERSION",
+        "RUNNER_KIND",
+        "RUNNER_VERSION",
+        "ReplaySession",
+        "TF_SECONDS",
+        "canonicalJson",
+        "createDataSession",
+        "createQuickJsScriptRuntime",
+        "createReplayClock",
+        "dataRevision",
+        "runBacktest",
+        "runIdentity",
+        "scriptRevision",
+        "sha256Hex",
+        "stampReplayCreation",
+        "visibilityAt",
+        "visibilityInReplay"
+      ]
+    }
+  ],
+  "timeframesSeconds": {
+    "15m": 900,
+    "1h": 3600,
+    "4h": 14400
+  },
+  "refusals": {
+    "1d": "unknown granularity: 1d",
+    "1w": "unknown granularity: 1w"
+  }
+}
