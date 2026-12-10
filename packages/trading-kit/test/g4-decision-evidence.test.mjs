@@ -41,7 +41,7 @@ function fixture({
 			const queued = entry.kind === 'submit' || (entry.kind === 'rule' && entry.inputs.enter);
 			const orders = queued ? [
 				{ id: 'order-' + entry.id, commandId: entry.id, status: 'pending',
-					origin: entry.kind === 'rule' ? 'rule' : 'manual' }
+					origin: entry.kind === 'rule' ? 'rule' : 'manual', signalBarTime: entry.clock - daytime }
 			] : [];
 			const fills = entry.kind === 'advance' ? state.pendingOrders.map(order => ({ orderId: order.id, price: 11 })) : [];
 			return {
@@ -148,6 +148,10 @@ test('cutoff rejects unfinished, unordered and out-of-grid bars before writing',
 		assert.equal((await store.execute(command('entry'), take)).code, 'INVALID_CONTEXT');
 		assert.equal(await port.read(), null);
 	}
+	const gap = fixture({ port, clock: daytime * 2 });
+	assert.equal((await gap.execute(command('gap', 'submit', daytime * 2), take)).code, 'INVALID_CONTEXT');
+	assert.equal(await port.read(), null);
+	assert.equal(ok(await gap.record('gap-note', { kind: 'manual-note', note: 'Observed a gap' })).decision.kind, 'manual-note');
 });
 
 test('restart exposes pending intent with no state mutation and explicit same-ID retry commits one fill', async () => {
