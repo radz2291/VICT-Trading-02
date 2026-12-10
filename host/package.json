@@ -10,8 +10,8 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
 	},
 	"dependencies": {
-		"@vict-trading/chart-workspace": "file:../packages/chart-workspace",
-		"@vict-trading/trading-kit": "file:../packages/trading-kit",
+		"@vict-trading/chart-workspace": "file:../packages/chart-workspace/vict-trading-chart-workspace-0.1.2.tgz",
+		"@vict-trading/trading-kit": "file:../packages/trading-kit/vict-trading-trading-kit-0.2.2.tgz",
 		"@victframework/application": "0.4.0-rc.1",
 		"@victframework/contracts": "0.4.0-rc.1",
 		"@victframework/sdk": "0.4.0-rc.1",

@@ -15,3 +15,9 @@ The two package builds, host check and production build passed. The legacy Svelt
 To reproduce, install with `npm ci --ignore-scripts` in `packages/chart-workspace`, `packages/trading-kit` and `host`. Build both packages, run `npm run check` and `npm run build` in the host, and serve its built adapter on loopback. Run the linked historical script from a scratch copy, setting its Puppeteer package root to the qualified fixture install, the output directory to an empty scratch directory, and the URL to the running host. This run used port 26319 and automatic browser debugging-port allocation. The walkthrough assertions and user interactions were unchanged.
 
 These captures establish the legacy behavior for comparison. The G3-R replacement requires its own installed-consumer interactions and independent verdict.
+
+## Holding the legacy package versions fixed
+
+The previous host lock resolved both trading packages to editable sibling directories. Installing the new G3-R packages in those directories would also change the legacy comparison app. The legacy host now installs the two archived packages that VTRADE-002 checked, `chart-workspace@0.1.2` and `trading-kit@0.2.2`. Their integrity values are recorded in the host lock. QuickJS remains at 0.32.0.
+
+A fresh offline `npm ci --ignore-scripts` installed both as ordinary package directories. The host check and production build passed. A second fresh-profile walkthrough produced a byte-identical `browser-results.json` to the sibling-directory build, including the overlay pixel count and both run identities. SHA-256 for both files was `570cfb0be6d848f01d2d6b2a4a47990739b6ee562781ad7b37995910be42d9f6`.
