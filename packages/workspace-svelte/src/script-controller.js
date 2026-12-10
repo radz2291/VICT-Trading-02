@@ -4,7 +4,9 @@ import {
   canonicalJson,
   createQuickJsScriptRuntime,
   createScriptWorkspace,
+  dataRevision,
   readMarketFrame,
+  sha256Hex,
 } from '@vict-trading/trading-kit';
 import { createStorageRecordPort } from '@vict-trading/trading-kit/storage';
 
@@ -51,10 +53,18 @@ const same = (a, b) =>
   !!b &&
   a.symbol === b.symbol &&
   a.timeframe === b.timeframe &&
+  a.baseTimeframe === b.baseTimeframe &&
   a.contextId === b.contextId &&
   a.mode === b.mode &&
   a.asOf === b.asOf;
-const runKey = (r) => JSON.stringify([r.id, r.draftId, r.finishedAt]);
+const runKey = (r) =>
+  JSON.stringify([
+    r.id,
+    r.draftId,
+    r.finishedAt,
+    r.chartOrigin?.mode,
+    r.chartOrigin?.contextId,
+  ]);
 
 function differences(a, b) {
   const values = (run) => ({
@@ -104,6 +114,9 @@ export function createScriptController({
   });
   const listeners = new Set();
   const origins = new Map();
+  const preferenceKey = namespace + '.script-plot.v1';
+  let verification = 0;
+  let restoring = Promise.resolve();
   let committed = { drafts: [], runs: [] },
     buffer = null,
     dirty = false,
@@ -125,11 +138,13 @@ export function createScriptController({
     if (
       !frame ||
       !['current', 'replay'].includes(frame.mode) ||
+      typeof frame.contextId !== 'string' ||
+      !frame.contextId.trim() ||
       !Number.isFinite(frame.asOf)
     )
       return null;
-    const { symbol, timeframe, mode, asOf, contextId } = frame;
-    return { symbol, timeframe, mode, asOf, contextId };
+    const { symbol, timeframe, baseTimeframe, mode, asOf, contextId } = frame;
+    return { symbol, timeframe, baseTimeframe, mode, asOf, contextId };
   }
   function visibleRuns() {
     if (!market) return [];
@@ -172,11 +187,16 @@ export function createScriptController({
     const run = picked(),
       origin = run && origins.get(runKey(run));
     const values = run?.plots?.[activePlot];
+    const plot =
+      Array.isArray(values) && values.length === run?.barTimes.length;
+    const signals = Object.entries(run?.signals ?? {}).filter(
+      ([, series]) =>
+        Array.isArray(series) && series.length === run.barTimes.length
+    );
     const eligible =
       run?.status === 'succeeded' &&
       same(origin, market) &&
-      Array.isArray(values) &&
-      values.length === run.barTimes.length;
+      (plot || signals.length > 0);
     const key = eligible
       ? JSON.stringify([selectedKey, activePlot, market.contextId])
       : null;
@@ -186,21 +206,26 @@ export function createScriptController({
       workspace.setOverlays([]);
       return;
     }
-    const shown = new Set(
-      workspace.snapshot().frame.bars.map((bar) => bar.time)
+    const shown = new Map(
+      workspace.snapshot().frame.bars.map((bar) => [bar.time, bar.close])
     );
     const points = [],
       markers = [];
-    for (let i = 0; i < values.length; i++) {
-      const time = run.barTimes[i],
-        value = values[i];
-      if (!shown.has(time) || (value !== null && !Number.isFinite(value)))
-        continue;
-      points.push({ time, value });
-      for (const [name, signal] of Object.entries(run.signals ?? {})) {
+    for (let i = 0; i < run.barTimes.length; i++) {
+      const time = run.barTimes[i];
+      if (!shown.has(time)) continue;
+      const count = markers.length;
+      for (const [name, signal] of signals) {
         if (signal[i] === 1)
           markers.push({ time, shape: 'circle', text: name });
       }
+      if (plot)
+        points.push({
+          time,
+          value: Number.isFinite(values[i]) ? values[i] : null,
+        });
+      else if (count !== markers.length)
+        points.push({ time, value: shown.get(time) });
     }
     workspace.setOverlays([
       {
@@ -213,24 +238,136 @@ export function createScriptController({
           id: 'script-' + run.id + '-' + activePlot,
           kind: 'line',
           pane: /^rsi\d+$/i.test(activePlot) ? 'sub' : 'price',
+          markersOnly: !plot,
         },
         points,
         markers,
       },
     ]);
   }
-  function choose(run) {
+  function choose(run, plot) {
     selectedKey = run ? runKey(run) : null;
-    activePlot = Object.keys(run?.plots ?? {})[0] ?? '';
+    activePlot =
+      typeof plot === 'string' && Object.hasOwn(run?.plots ?? {}, plot)
+        ? plot
+        : (Object.keys(run?.plots ?? {})[0] ?? '');
     updateOverlay();
+  }
+  function rememberChoice() {
+    if (!selectedKey || !storage) return;
+    try {
+      storage.setItem(
+        preferenceKey,
+        JSON.stringify({ version: 1, runKey: selectedKey, plot: activePlot })
+      );
+    } catch {
+      message = 'Run available. The plot selection could not be saved.';
+    }
+  }
+  function savedChoice() {
+    try {
+      const value = JSON.parse(storage.getItem(preferenceKey));
+      return value?.version === 1 && typeof value.runKey === 'string'
+        ? value
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  async function verifyOrigins() {
+    const ticket = ++verification;
+    const expected = market;
+    const frame = workspace.getScriptContext();
+    if (!expected || !frame) return;
+    const candidates = committed.runs.filter((run) => {
+      const origin = run.chartOrigin;
+      return (
+        origin?.version === 1 &&
+        same(origin, expected) &&
+        origin.baseTimeframe === frame.baseTimeframe &&
+        run.toTime === expected.asOf &&
+        run.assumptions?.symbol === expected.symbol &&
+        run.timeframe === expected.timeframe &&
+        run.identity?.id === run.id
+      );
+    });
+    if (!candidates.length) return;
+    const query = {
+      source: { bars: frame.sourceBars },
+      rules: { symbol: expected.symbol, baseTimeframe: frame.baseTimeframe },
+      asOf: expected.asOf,
+    };
+    const closed = readMarketFrame({
+      ...query,
+      granularity: frame.baseTimeframe,
+    }).bars;
+    const revision = await dataRevision(closed);
+    const chartBars =
+      expected.timeframe === frame.baseTimeframe
+        ? closed
+        : readMarketFrame({ ...query, granularity: expected.timeframe }).bars;
+    const barTimes = new Set(chartBars.map((bar) => bar.time));
+    const verified = await Promise.all(
+      candidates.map(async (run) => {
+        try {
+          const pin = JSON.parse(run.identity.canonical);
+          const inRange = (time) => time >= run.fromTime && barTimes.has(time);
+          return pin.symbol === expected.symbol &&
+            pin.timeframe === expected.timeframe &&
+            pin.range?.fromTime === run.fromTime &&
+            pin.range.toTime === expected.asOf &&
+            run.assumptions.baseTimeframe === frame.baseTimeframe &&
+            run.barTimes.every(
+              (time, index) =>
+                inRange(time) && (!index || time > run.barTimes[index - 1])
+            ) &&
+            (run.trades ?? []).every(
+              (trade) =>
+                inRange(trade.signalBarTime) && inRange(trade.fillBarTime)
+            ) &&
+            (run.unfilledOrders ?? []).every((order) =>
+              inRange(order.signalBarTime)
+            ) &&
+            run.chartOrigin.dataRevision === revision &&
+            pin.dataRevision === revision &&
+            (await sha256Hex(run.identity.canonical)) === run.id
+            ? run
+            : null;
+        } catch {
+          return null;
+        }
+      })
+    );
+    if (disposed || ticket !== verification || !same(expected, market)) return;
+    const eligible = verified.filter(Boolean);
+    for (const run of eligible) origins.set(runKey(run), expected);
+    const preference = savedChoice();
+    if (!selectedKey) {
+      const preferred = eligible.findLast(
+        (run) => runKey(run) === preference?.runKey
+      );
+      choose(
+        preferred ?? eligible.findLast((run) => run.status === 'succeeded'),
+        preferred ? preference.plot : undefined
+      );
+    } else updateOverlay();
+    notify();
+  }
+  function restorePlots() {
+    restoring = verifyOrigins().catch(() => {
+      // A failed provenance check leaves the durable record inspectable in current mode.
+    });
+    return restoring;
   }
   const unsubscribe = workspace.subscribe(() => {
     const next = chartContext();
     if (same(next, market) || (!next && !market)) return;
+    origins.clear();
     market = next;
     comparison = null;
     message = '';
     choose(null);
+    void restorePlots();
     notify();
   });
   function adopt(draft) {
@@ -291,20 +428,24 @@ export function createScriptController({
   }
   function reload() {
     return perform('loading', async () => {
+      verification++;
       const result = await library.load();
+      origins.clear();
       reloadCommitted();
       if (!dirty)
         adopt(
           committed.drafts.find((d) => d.id === buffer?.id) ??
             committed.drafts[0]
         );
-      if (!picked()) choose(null);
+      choose(null);
+      if (result.ok) await restorePlots();
       return result;
     });
   }
   const ready = reload();
   return {
     ready,
+    whenPlotsRestored: () => restoring,
     snapshot,
     reload,
     subscribe(fn) {
@@ -483,13 +624,19 @@ export function createScriptController({
         notify();
         const saved = await saveBuffer();
         if (!saved.ok) return saved;
-        const result = await library.runDraft(buffer.id, options, now());
+        const result = await library.runDraft(buffer.id, options, now(), {
+          mode: origin.mode,
+          contextId: origin.contextId,
+        });
         if (!result.ok) return result;
         reloadCommitted();
         const run = result.value;
         origins.set(runKey(run), origin);
         const onOriginalChart = same(origin, market);
-        if (!disposed && onOriginalChart) choose(run);
+        if (!disposed && onOriginalChart) {
+          choose(run);
+          rememberChoice();
+        }
         if (run.status === 'failed')
           return fail(
             run.errorCode ?? 'RUN_FAILED',
@@ -511,6 +658,7 @@ export function createScriptController({
         );
       choose(run);
       message = '';
+      rememberChoice();
       notify();
       return success();
     },
@@ -523,6 +671,7 @@ export function createScriptController({
         return syncFailure('NOT_FOUND', 'Plot unavailable.');
       activePlot = name;
       updateOverlay();
+      rememberChoice();
       notify();
       return success();
     },

@@ -50,6 +50,8 @@ export interface ScriptWorkspaceView {
 }
 export interface ScriptController {
   readonly ready: Promise<Outcome>;
+  /** Settles after validating persisted plot origins for the current chart context. */
+  whenPlotsRestored(): Promise<void>;
   snapshot(): ScriptState;
   subscribe(listener: (s: ScriptState) => void): () => void;
   dispose(): void;

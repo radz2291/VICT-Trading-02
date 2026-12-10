@@ -212,8 +212,200 @@ test('earlier chart never exposes future/current results, comparisons or overlay
   ok(await fresh.controller.ready);
   fresh.change(actualReplay);
   assert.deepEqual(fresh.controller.snapshot().runs, []);
+  await fresh.controller.whenPlotsRestored();
+  assert.equal(fresh.controller.snapshot().selectedRun.id, replay);
+  assert.equal(fresh.controller.snapshot().runs.length, 1);
+  assert(fresh.overlay()[0].points.every((pt) => pt.time < actualReplay.asOf));
   a.change({ symbol: 'EURUSD', contextId: 'eur-current' });
   assert.deepEqual(c.snapshot().runs, []);
   c.dispose();
   fresh.controller.dispose();
+});
+
+test('last selected numeric plot survives a fresh mount with exact source, mode and cursor', async () => {
+  const storage = transport();
+  const first = mounted(storage);
+  const scripts = first.controller;
+  ok(await scripts.ready);
+  ok(await scripts.add('Script'));
+  ok(
+    scripts.edit({
+      source: `function onBar(b,a) {
+    a.plot('opening',b.open); a.plot('closing',b.close); a.plotSignal('marked', true);
+    if (b.time === 53100) a.order('buy', 2);
+  }`,
+    })
+  );
+  const id = ok(await scripts.run({ rangeBars: 4 }));
+  ok(scripts.selectPlot('closing'));
+  const run = scripts.snapshot().selectedRun;
+  assert.equal(run.equity.length, 4);
+  assert.deepEqual(run.unfilledOrders, [
+    { side: 'buy', size: 2, signalBarTime: 53100, reason: 'range-ended' },
+  ]);
+  const expectedOverlay = first.overlay();
+  assert.equal(expectedOverlay.length, 1);
+  assert.equal(expectedOverlay[0].markers.length, 4);
+  scripts.dispose();
+  const fresh = mounted(storage);
+  const reopened = fresh.controller;
+  ok(await reopened.ready);
+  assert.equal(reopened.snapshot().selectedRun.id, id);
+  assert.equal(reopened.snapshot().activePlot, 'closing');
+  assert.deepEqual(fresh.overlay(), expectedOverlay);
+
+  for (const patch of [
+    { mode: 'replay' },
+    { contextId: 'another-source' },
+    { asOf: 53999 },
+    { symbol: 'Y' },
+    { timeframe: '1h' },
+    { baseTimeframe: '1h' },
+    { sourceBars: bars.map((b, i) => (i === 2 ? { ...b, close: b.open } : b)) },
+  ]) {
+    const other = mounted(storage);
+    other.change(patch);
+    ok(await other.controller.ready);
+    await other.controller.whenPlotsRestored();
+    assert.equal(
+      other.controller.snapshot().selectedRun,
+      null,
+      JSON.stringify(patch)
+    );
+    assert.deepEqual(other.overlay(), []);
+    if (patch.mode === 'replay')
+      assert.deepEqual(other.controller.snapshot().runs, []);
+    other.controller.dispose();
+  }
+  reopened.dispose();
+});
+
+test('signal-only overlays use actual signal candle prices and restore at the exact replay cutoff', async () => {
+  const storage = transport();
+  const a = mounted(storage);
+  const replay = {
+    mode: 'replay',
+    contextId: 'sourceA-replay-9000',
+    asOf: 9000,
+  };
+  a.change(replay);
+  ok(await a.controller.ready);
+  ok(await a.controller.add('Script'));
+  ok(
+    a.controller.edit({
+      source: "function onBar(b,a){a.plotSignal('even', b.time % 1800 === 0)}",
+    })
+  );
+  const id = ok(await a.controller.run({ rangeBars: 4 }));
+  assert.equal(a.controller.snapshot().plotNames.length, 0);
+  assert.equal(a.overlay().length, 1);
+  const [{ spec, points, markers }] = a.overlay();
+  assert.equal(spec.markersOnly, true);
+  assert.deepEqual(points, [
+    { time: 5400, value: 17 },
+    { time: 7200, value: 19 },
+  ]);
+  assert.deepEqual(
+    markers.map((m) => [m.time, m.text]),
+    [
+      [5400, 'even'],
+      [7200, 'even'],
+    ]
+  );
+  a.controller.dispose();
+
+  const b = mounted(storage);
+  b.change({
+    ...replay,
+    sourceBars: bars.map((bar) =>
+      bar.time >= 9000 ? { ...bar, close: 1e6, high: 1e6 } : bar
+    ),
+  });
+  ok(await b.controller.ready);
+  assert.equal(b.controller.snapshot().selectedRun.id, id);
+  assert.deepEqual(b.overlay()[0].points, points);
+  b.change({ asOf: 8100, contextId: 'sourceA-replay-8100' });
+  await b.controller.whenPlotsRestored();
+  assert.deepEqual(b.controller.snapshot().runs, []);
+  assert.deepEqual(b.overlay(), []);
+  b.controller.dispose();
+});
+
+test('legacy and damaged provenance stay inspectable in current mode and outside replay', async () => {
+  const storage = transport();
+  const first = mounted(storage);
+  ok(await first.controller.ready);
+  ok(await first.controller.add('Script'));
+  first.change({
+    mode: 'replay',
+    contextId: 'sourceA-replay-9000',
+    asOf: 9000,
+  });
+  const id = ok(await first.controller.run({ rangeBars: 4 }));
+  first.controller.dispose();
+  const key = 'test.runs.v1';
+  const original = storage.getItem(key);
+  for (const mutate of [
+    (r) => {
+      delete r.chartOrigin;
+    },
+    (r) => {
+      r.chartOrigin.dataRevision = 'stale';
+    },
+    (r) => {
+      r.identity.canonical = r.identity.canonical.replace(
+        'run-identity-v1',
+        'run-identity-v2'
+      );
+    },
+    (r) => {
+      r.barTimes[r.barTimes.length - 1] = 54000;
+    },
+    (r) => {
+      r.unfilledOrders = [{ signalBarTime: 54000 }];
+    },
+  ]) {
+    const record = JSON.parse(original);
+    mutate(record.runs[0]);
+    storage.setItem(key, JSON.stringify(record));
+    const fresh = mounted(storage);
+    ok(await fresh.controller.ready);
+    ok(fresh.controller.selectRun(id));
+    assert.equal(fresh.controller.snapshot().selectedRun.id, id);
+    assert.deepEqual(fresh.overlay(), []);
+    fresh.change({
+      mode: 'replay',
+      contextId: 'sourceA-replay-9000',
+      asOf: 9000,
+    });
+    await fresh.controller.whenPlotsRestored();
+    assert.deepEqual(fresh.controller.snapshot().runs, []);
+    assert.deepEqual(fresh.overlay(), []);
+    fresh.controller.dispose();
+  }
+});
+
+test('switching the cursor during asynchronous verification cannot restore the previous run', async () => {
+  const storage = transport();
+  const a = mounted(storage);
+  const original = {
+    mode: 'replay',
+    contextId: 'sourceA-replay-9000',
+    asOf: 9000,
+  };
+  a.change(original);
+  ok(await a.controller.ready);
+  ok(await a.controller.add('Script'));
+  ok(await a.controller.run({ rangeBars: 4 }));
+  a.controller.dispose();
+  const b = mounted(storage);
+  ok(await b.controller.ready);
+  b.change(original);
+  const pending = b.controller.whenPlotsRestored();
+  b.change({ asOf: 4500, contextId: 'sourceA-replay-4500' });
+  await Promise.all([pending, b.controller.whenPlotsRestored()]);
+  assert.deepEqual(b.controller.snapshot().runs, []);
+  assert.equal(b.controller.snapshot().selectedRun, null);
+  assert.deepEqual(b.overlay(), []);
+  b.controller.dispose();
 });

@@ -25,6 +25,17 @@ export interface ScriptDraft {
 }
 
 export interface StoredScriptRun {
+	/** Display provenance. Legacy records are available for inspection without overlay eligibility. */
+	chartOrigin?: {
+		version: 1;
+		mode: 'current' | 'replay';
+		contextId: string;
+		symbol: string;
+		timeframe: Timeframe;
+		baseTimeframe: Timeframe;
+		asOf: number;
+		dataRevision: string;
+	};
 	id: string;
 	shortId: string;
 	draftId: string;
@@ -243,8 +254,19 @@ export function createScriptWorkspace(ports: {
 		runDraft(
 			id: string,
 			options: DraftRunConfig,
-			finishedAt: number
+			finishedAt: number,
+			chart?: { mode: 'current' | 'replay'; contextId: string }
 		): Promise<Outcome<StoredScriptRun>> {
+			if (
+				chart &&
+				(!['current', 'replay'].includes(chart.mode) ||
+					!nonempty(chart.contextId))
+			) {
+				return Promise.resolve(
+					failure('INVALID_INPUT', 'Invalid chart origin')
+				);
+			}
+			const origin = chart && { mode: chart.mode, contextId: chart.contextId };
 			if (!finite(finishedAt))
 				return Promise.resolve(
 					failure('INVALID_INPUT', 'Invalid finish timestamp')
@@ -314,6 +336,15 @@ export function createScriptWorkspace(ports: {
 					barTimes: result.barTimes,
 					finishedAt,
 					identity: result.identity,
+					chartOrigin: origin && {
+						version: 1,
+						...origin,
+						symbol: config.symbol,
+						timeframe: config.timeframe,
+						baseTimeframe: config.baseTimeframe,
+						asOf: config.toTime,
+						dataRevision: JSON.parse(result.identity.canonical).dataRevision
+					},
 					unfilledOrders: result.unfilledOrders
 				};
 				const saved = await runs.update((items) =>
