@@ -70,7 +70,7 @@
     const v = {};
     for (const mode of modes) {
       v[mode + 'selected'] = active === mode;
-      v[mode + 'unavailable'] = busy || active === mode;
+      v[mode + 'unavailable'] = busy || (active === mode && !!state && snapshot?.status !== 'failed');
       for (const op of Object.keys(simulationActions)) {
         const key = packetKey(mode, op);
         const packet = { op, mode, stamp: stamp(state) };
@@ -123,11 +123,14 @@
           if (!disposed) snapshot = next;
         });
         const ready = await controller.ready;
-        if (ready?.ok === false) return ready;
+        if (ready?.ok === false) {
+          active = mode;
+          return ready;
+        }
       }
       if (disposed) return fail('WORKSPACE_CLOSED', 'Simulation has closed.');
       const result = await controller.setMode(mode);
-      if (result?.ok !== false && !disposed) {
+      if (!disposed) {
         active = mode;
         observation = '';
         stop = '';
@@ -316,7 +319,7 @@
   </header>
   {#if warning || snapshot?.status==='failed'}<p class="workspace-warning" role="alert">{warning||snapshot.message}</p>{/if}
   {#if snapshot?.presentationProblem}<p class="workspace-warning" role="alert">{snapshot.presentationProblem.message}</p>{/if}
-  {#if !active || !state}
+  {#if !active || !state || state.scope.mode!==active}
     <div class="simulation-choice"><h3>Choose a simulated account</h3><p>Replay follows a historical session. Paper uses a separate fixture clock and balance.</p></div>
   {:else}
     <div class="simulation-layout">
