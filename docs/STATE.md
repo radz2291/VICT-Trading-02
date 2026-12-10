@@ -4,7 +4,7 @@
 
 **PASS WITH NON-BLOCKING FINDINGS** on `3834ae1570d6deadc7d98ff2585ef25cc039a20d`. The fresh VTRADE-006 verifier repeated the product and external consumer checks, compared market and backtest output with the independent required-slot oracle, tested poisoned future data and verified package repacks. The exact release archive includes the repaired public TypeScript controller entry. The 21 product checks and seven adversarial browser scenarios passed. The 16-step legacy reference receipt matched its baseline byte for byte. [Independent report and remaining findings](evidence/G3-R/independent/README.md).
 
-The verifier's disposition is recorded. VTRADE-006 acceptance and the G4 execution handoff govern entry to G4. [G4 draft for owner decision](HANDOFF.md#g4--simulated-decisions-draft-for-owner-acceptance).
+The owner accepted VTRADE-006 and directed G4 to proceed under the presented simulation rules. [G4 handoff](HANDOFF.md#g4--simulated-decisions-accepted-10-december-2026). G4 implementation and independent verification are pending.
 
 ## G3-R qualification, 10 December 2026
 
