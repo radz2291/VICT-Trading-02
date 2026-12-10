@@ -1,10 +1,12 @@
 import { compileApplication } from '@victframework/application';
 import { catalogDescriptors } from '@victframework/ui-svelte';
 import { chartDescriptor, chartNode, drawingButton } from './document.js';
+import { simulationPermissions, simulationDocuments } from './simulation-declarations.js';
 
 const literal = (value) => ({ type: 'literal', value });
 const ref = (path) => ({ type: 'ref', path });
 const definitions = {
+  ...simulationPermissions,
   instrument: 'workspace.configure',
   timeframe: 'workspace.configure',
   drawings: 'workspace.inspect',
@@ -159,7 +161,9 @@ export function workspaceDocuments() {
     fragment('panels', [
       button('replay', 'Replay'),
       button('scripts', 'Scripts'),
+      button('simulation', 'Simulation'),
     ]),
+    ...simulationDocuments({fragment,binding,actionId,drawButton:drawingButton,chartNode,literal}),
     fragment('drawing', [
       button('addLevel', 'Add level'),
       button('drawings', 'Drawings'),

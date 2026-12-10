@@ -1,6 +1,6 @@
 {
   "name": "@vict-trading/workspace-svelte",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "UNLICENSED",
   "type": "module",
   "description": "Instance-scoped trading chart bindings and VICT stock-control compositions.",
@@ -17,7 +17,7 @@
     "@victframework/ui": "0.4.0-rc.1",
     "@victframework/application": "0.4.0-rc.1",
     "@victframework/contracts": "0.4.0-rc.1",
-    "@vict-trading/trading-kit": "0.3.0",
+    "@vict-trading/trading-kit": "0.4.0",
     "@victframework/ui-svelte": "0.4.0-rc.1",
     "@vict-trading/chart-workspace": "0.2.0",
     "svelte": "^5.33.0"

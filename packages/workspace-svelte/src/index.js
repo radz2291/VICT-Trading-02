@@ -3,6 +3,7 @@ export { default as TradingWorkspace } from './TradingWorkspace.svelte';
 export {
   createWorkspaceController,
   createScriptController,
+  createSimulationController,
 } from './controllers.js';
 export {
   workspaceDocuments,

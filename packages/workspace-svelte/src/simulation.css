@@ -1,0 +1,207 @@
+.simulation-desk {
+  min-width: 0;
+  color: var(--desk-ink);
+}
+.simulation-header,
+.sim-transport,
+.simulation-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.simulation-header {
+  margin-bottom: 14px;
+}
+.simulation-header h2,
+.sim-ledger h3,
+.sim-actions h3,
+.sim-ledger h4,
+.sim-actions h4,
+.simulation-choice h3 {
+  margin: 0 0 4px;
+}
+.simulation-header p,
+.sim-actions p,
+.sim-ledger p,
+.simulation-choice p {
+  margin: 0;
+  color: var(--desk-muted);
+}
+.simulation-choice,
+.sim-ledger,
+.sim-actions {
+  background: var(--desk-card);
+  border: 1px solid var(--desk-line);
+  border-radius: 10px;
+  padding: 16px;
+  min-width: 0;
+}
+.simulation-choice {
+  max-width: 650px;
+}
+.simulation-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  align-items: start;
+  gap: 14px;
+}
+.sim-main,
+.sim-actions {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.sim-actions > section,
+.sim-actions > details {
+  padding-top: 10px;
+  border-top: 1px solid var(--desk-line);
+}
+.sim-actions summary,
+.sim-ledger h4,
+.simulation-choice h3 {
+  font-weight: 650;
+}
+.sim-actions summary {
+  cursor: pointer;
+}
+.sim-actions details[open] > summary {
+  margin-bottom: 8px;
+}
+.sim-actions details > p,
+.sim-actions section > p {
+  margin-bottom: 8px;
+}
+.sim-actions .vict-field,
+.sim-actions .vict-field-label {
+  margin: 0;
+}
+.sim-actions .vict-field {
+  margin-bottom: 8px;
+}
+.sim-actions .vict-input,
+.sim-actions .vict-textarea {
+  width: 100%;
+}
+.sim-order-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+}
+.sim-clock {
+  text-align: right;
+}
+.sim-clock strong,
+.sim-clock time,
+.sim-record strong,
+.sim-record span,
+.sim-record small {
+  display: block;
+}
+.sim-clock time {
+  font: 12px/1.6 var(--desk-mono);
+}
+.sim-transport {
+  border-block: 1px solid var(--desk-line);
+  padding: 8px 14px;
+}
+.sim-transport > span {
+  color: var(--desk-muted);
+}
+.sim-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 34px;
+  margin: 12px 0;
+}
+.sim-metrics dt,
+.sim-record small,
+.sim-record span {
+  font-size: 12px;
+  color: var(--desk-muted);
+}
+.sim-metrics dd {
+  margin: 0;
+  font: 17px/1.6 var(--desk-mono);
+}
+.sim-record {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--desk-line);
+  overflow-wrap: anywhere;
+}
+.sim-ledger h4 {
+  margin-top: 14px;
+}
+.sim-actions .compare-rows {
+  font-size: 12px;
+  margin: 4px 0 8px;
+}
+.sim-actions .compare-rows dd {
+  margin-bottom: 5px;
+}
+.simulation-switch .vict-btn {
+  background: var(--desk-card);
+  color: var(--desk-ink);
+  border: 1px solid var(--desk-line);
+}
+.simulation-switch [data-toggle-root] {
+  border: 1px solid var(--desk-line);
+  border-radius: 6px;
+  background: var(--desk-card);
+  color: var(--desk-ink);
+  padding: 9px 14px;
+}
+.simulation-switch [data-toggle-root][aria-pressed='true'] {
+  background: var(--desk-green);
+  border-color: var(--desk-green);
+  color: #fff;
+  font-weight: 650;
+  opacity: 1;
+}
+.theme-dark .simulation-switch [data-toggle-root][aria-pressed='true'] {
+  background: #a2d7bb;
+  color: #142b21;
+}
+.simulation-desk .vict-action-feedback {
+  display: none;
+}
+@media (max-width: 900px) {
+  .simulation-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sim-main {
+    display: contents;
+  }
+  .sim-main .chart-card {
+    grid-row: 1;
+  }
+  .sim-actions {
+    grid-row: 2;
+  }
+  .sim-ledger {
+    grid-row: 3;
+  }
+  .simulation-desk {
+    --trading-chart-height: clamp(175px, 30vh, 300px);
+  }
+}
+@media (max-width: 480px) {
+  .simulation-header {
+    gap: 8px;
+  }
+  .simulation-switch {
+    gap: 4px;
+  }
+  .simulation-desk .chart-footer {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  .sim-clock time {
+    font-size: 11px;
+  }
+  .sim-actions,
+  .sim-ledger {
+    padding: 12px;
+  }
+}
