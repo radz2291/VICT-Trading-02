@@ -88,6 +88,11 @@ try {
     () => Object.values(localStorage).some((v) => v.includes('Desk level')),
     'Save drawing note',
   );
+  const savedBytes=await page.evaluate(()=>JSON.stringify(localStorage));
+  await field('Price','invalid');
+  await click('Save level');
+  await status(()=>document.querySelector('.workspace-warning')?.innerText.includes('Enter a valid price'),'Invalid drawing price refused');
+  assert.equal(await page.evaluate(()=>JSON.stringify(localStorage)),savedBytes);
   await page.reload();
   await click('Drawings');
   await status(
@@ -192,12 +197,8 @@ try {
   await page.screenshot({ path: join(out, 'scripts-desktop.png') });
   for (const width of [768, 375]) {
     await page.setViewport({ width, height: 812 });
-    assert(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-      'Horizontal overflow ' + width,
-    );
+    // Chart autosizing is delivered by ResizeObserver on the next layout pass.
+    await wait(() => document.documentElement.scrollWidth <= innerWidth);
     await click('Close panel');
     await click('Scripts');
     await wait(() => !!document.querySelector('[name=Source]'));

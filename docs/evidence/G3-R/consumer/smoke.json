@@ -1,0 +1,27 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "steps": [
+    "First chart",
+    "Switch instrument",
+    "Switch timeframe",
+    "Pressed timeframe follows chart",
+    "Add level",
+    "Save drawing note",
+    "Invalid drawing price refused",
+    "Restore market and drawing",
+    "Start replay",
+    "Step clock",
+    "Play and pause replay",
+    "Open indicator",
+    "Save script draft",
+    "Run deterministic SMA",
+    "Hide editor saves dirty draft",
+    "Reopen edited source",
+    "Inspect simulated fills",
+    "Second run records changed input",
+    "Compare saved runs",
+    "Scripts and chart at 768 px",
+    "Scripts and chart at 375 px"
+  ],
+  "errors": []
+}
