@@ -6,7 +6,7 @@
   "description": "Instance-scoped trading chart bindings and VICT stock-control compositions.",
   "exports": {
     ".": {"types": "./src/index.d.ts", "svelte": "./src/index.js", "default": "./src/index.js"},
-    "./controllers": "./src/controllers.js",
+    "./controllers": { "types": "./src/controllers.d.ts", "default": "./src/controllers.js" },
     "./document": "./src/document.js"
   },
   "files": [
