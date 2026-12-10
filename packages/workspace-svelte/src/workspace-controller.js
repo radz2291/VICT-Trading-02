@@ -10,11 +10,16 @@ import {
   createStorageRecordPort,
   createStorageReplayPort,
 } from '@vict-trading/trading-kit/storage';
-import { applyDrawingIntent, createChartView } from './view.js';
+import {
+  applyDrawingIntent,
+  createChartView,
+  sameChartContext,
+} from './view.js';
 
 const ok = () => ({ ok: true });
 const refused = (code, message) => ({ ok: false, code, message });
-const validTimeframe = (value) => Object.hasOwn(TF_SECONDS, value);
+const validTimeframe = (value) =>
+  typeof value === 'string' && Object.hasOwn(TF_SECONDS, value);
 const failure = (code, message) => Object.assign(new Error(message), { code });
 
 /** Application data and authority enter through the consumer. This controller owns a single workspace lifetime. */
@@ -101,6 +106,8 @@ export function createWorkspaceController({
       data.version !== 1 ||
       !markets.has(data.symbol) ||
       !validTimeframe(data.timeframe) ||
+      TF_SECONDS[data.timeframe] <
+        TF_SECONDS[baseTimeframe(markets.get(data.symbol))] ||
       !Array.isArray(data.levels) ||
       !data.levels.every(
         (level) => isPriceLevel(level) && markets.has(level.symbol)
@@ -259,7 +266,13 @@ export function createWorkspaceController({
         bars: marketResult.bars,
         levels,
         selectedId: levels.some((level) => level.id === id) ? id : null,
-        overlays,
+        overlays: overlays.filter((overlay) =>
+          sameChartContext(overlay.context, {
+            symbol: item.symbol,
+            timeframe: saved.timeframe,
+            contextId,
+          })
+        ),
         presentation: {
           precision: item.precision ?? 2,
           minMove: item.minMove ?? 0.01,
@@ -474,10 +487,13 @@ export function createWorkspaceController({
           );
         const item = markets.get(symbol),
           next = openReplay(item);
-        const timeframe =
-          TF_SECONDS[saved.timeframe] >= TF_SECONDS[baseTimeframe(item)]
-            ? saved.timeframe
-            : baseTimeframe(item);
+        const timeframe = saved.timeframe;
+        if (TF_SECONDS[timeframe] < TF_SECONDS[baseTimeframe(item)]) {
+          return refused(
+            'UNSUPPORTED_TIMEFRAME',
+            'Select a timeframe supported by the requested instrument'
+          );
+        }
         if (next.record && !next.record.returnedToCurrent) {
           const restored = await next.session.restore();
           if (!restored.ok) return restored;
