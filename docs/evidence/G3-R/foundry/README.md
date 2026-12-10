@@ -15,6 +15,8 @@ The fixture’s synthetic adapter supplies a fixed grant, looks up the compiled 
 
 ## Reproduce from the delivered archives
 
+The [authoring probe](author.json) also exercised the installed composite scaffold, wire and check commands. It authored a stock button bound to `workspace.inspect` and compiled its reference to `workspace.identity@1`. A separate native runtime check accepted a valid input and refused the wrong type, with one handler invocation. An undeclared wire left the YAML untouched. The composite scaffold rejected the resource-mutation form with `UNKNOWN_RESOURCE_REFERENCE`; the directly compiled application demonstrated that mutation in the browser. Use the proven capability form for composite authoring, and qualify the Trading action's own browser-to-effect path during integration.
+
 From this directory, copy `fixture` to an empty directory outside both repositories. Use an installed Chrome executable and a disposable browser profile (the harness creates one). Run the following in PowerShell with the absolute paths set:
 
 ```powershell
@@ -29,6 +31,7 @@ try {
     $env:CHROME_BIN = "C:/Program Files/Google/Chrome/Application/chrome.exe"
     node browser.mjs
     node boundary.mjs
+    node author.mjs
 } finally {
     Pop-Location
 }

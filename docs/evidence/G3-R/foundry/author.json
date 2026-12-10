@@ -1,0 +1,67 @@
+{
+  "scaffold": {
+    "created": [
+      "app.yaml",
+      "declarations/workspace.yaml"
+    ],
+    "validation": "native VICT compile passed before write"
+  },
+  "resourceRefusal": "VICT compiler refused the candidate: {\"ok\":false,\"issues\":[{\"code\":\"UNKNOWN_RESOURCE_REFERENCE\",\"message\":\"'application.actions[workspace.save]' references resource 'workspace' that the application does not declare.\",\"path\":\"application.actions[workspace.save]\"}]}",
+  "refusal": "declarations/workspace.yaml:46:25 Unresolved action undeclared.",
+  "wired": {
+    "file": "declarations/workspace.yaml",
+    "document": "workspace.screen",
+    "node": "save",
+    "action": "workspace.inspect",
+    "validation": "native VICT compile passed before write"
+  },
+  "checked": {
+    "app": "qualification",
+    "sources": {
+      "route:home": {
+        "file": "declarations/workspace.yaml",
+        "line": 3,
+        "column": 5
+      },
+      "screen:workspace": {
+        "file": "declarations/workspace.yaml",
+        "line": 7,
+        "column": 5
+      },
+      "action:workspace.inspect": {
+        "file": "declarations/workspace.yaml",
+        "line": 13,
+        "column": 5
+      },
+      "document:workspace.screen@1": {
+        "file": "declarations/workspace.yaml",
+        "line": 23,
+        "column": 5
+      },
+      "node:workspace.screen/save": {
+        "file": "declarations/workspace.yaml",
+        "line": 35,
+        "column": 9
+      }
+    },
+    "actions": [
+      "workspace.inspect"
+    ]
+  },
+  "capability": {
+    "action": "workspace.inspect",
+    "capability": "workspace.identity",
+    "activationVersion": "v1_3a1d3adbafedef21474429c43f977f909a768cc889569ab1da6a753a15fc0655",
+    "accepted": {
+      "status": "completed",
+      "output": {
+        "id": "saved",
+        "symbol": "XAUUSD"
+      }
+    },
+    "refused": {
+      "status": "failed"
+    },
+    "invocations": 1
+  }
+}

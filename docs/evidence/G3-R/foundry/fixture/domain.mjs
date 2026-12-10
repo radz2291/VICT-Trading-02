@@ -62,3 +62,14 @@ export const action = {
 };
 export const createData = () =>
   createInMemoryApplicationData([resource], { contracts });
+export const capabilityAction = {
+  kind: 'capability',
+  id: 'workspace.inspect',
+  revision: '1',
+  capabilityId: 'workspace.identity',
+  capabilityRevision: '1',
+  inputContractId: record.id,
+  inputContractRevision: '1',
+  outputContractId: record.id,
+  outputContractRevision: '1',
+};
