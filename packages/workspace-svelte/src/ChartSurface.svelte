@@ -1,0 +1,173 @@
+<script>
+  import { getContext } from 'svelte';
+  import {
+    createChart,
+    defaultChartPresentation,
+  } from '@vict-trading/chart-workspace';
+  import { chartScope, sameChartContext } from './view.js';
+
+  let { props, presentation, io } = $props();
+  const getView = getContext(chartScope);
+  let plot = $state();
+  let readout = $state('');
+  let market = $state('');
+
+  $effect(() => {
+    if (!plot) return;
+    const view = getView?.();
+    if (!view) throw Error('Mount ChartScope around the trading document');
+    const container = plot;
+    let current,
+      layers = [];
+    const emit = (fields) => {
+      if (!current) return;
+      const { symbol, timeframe, contextId } = current;
+      io?.emit(
+        'drawingIntent',
+        JSON.stringify({ symbol, timeframe, contextId, ...fields })
+      );
+    };
+    const controller = createChart({ container }, [], {
+      onCrosshairMove(read) {
+        const bar = read?.bar;
+        if (!bar || !current) {
+          readout = '';
+          return;
+        }
+        const n =
+          current.presentation?.precision ?? defaultChartPresentation.precision;
+        const utc =
+          new Date(bar.time * 1000)
+            .toISOString()
+            .slice(0, 16)
+            .replace('T', ' ') + ' UTC';
+        readout =
+          utc +
+          ' · O ' +
+          bar.open.toFixed(n) +
+          ' H ' +
+          bar.high.toFixed(n) +
+          ' L ' +
+          bar.low.toFixed(n) +
+          ' C ' +
+          bar.close.toFixed(n);
+      },
+      onCreateAtPrice: (price) => emit({ kind: 'create', price }),
+      onSelectLevel: (id) => emit({ kind: 'select', id }),
+      onLevelMoved: (id, price) => emit({ kind: 'move', id, price }),
+    });
+
+    function applyTheme() {
+      const style = getComputedStyle(container);
+      const token = (name, fallback) =>
+        style.getPropertyValue(name).trim() || fallback;
+      const defaults = defaultChartPresentation;
+      controller.applyPresentation({
+        ...defaults,
+        background: token('--vict-color-surface', defaults.background),
+        text: token('--vict-color-text', defaults.text),
+        grid: token('--vict-color-border', defaults.grid),
+        border: token('--vict-color-border', defaults.border),
+        selected: token('--vict-color-focusRing', defaults.selected),
+        overlay: token('--vict-color-accent', defaults.overlay),
+        level: token('--trading-level', defaults.level),
+        rise: token('--trading-rise', defaults.rise),
+        fall: token('--trading-fall', defaults.fall),
+        fontFamily: style.fontFamily || defaults.fontFamily,
+        fontSize: parseFloat(style.fontSize) || defaults.fontSize,
+        ...current?.presentation,
+      });
+    }
+
+    const observer = new MutationObserver(applyTheme);
+    for (
+      let ancestor = container;
+      ancestor;
+      ancestor = ancestor.parentElement
+    ) {
+      observer.observe(ancestor, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme', 'data-density'],
+      });
+    }
+    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+    scheme.addEventListener('change', applyTheme);
+    const detach = view.attach(controller, () => current);
+    const unsubscribe = view.subscribe((frame) => {
+      const previous = current;
+      current = frame;
+      market = frame.symbol + ' · ' + frame.timeframe;
+      if (!frame.bars.length) market += ' · No bars available';
+      const changed = !sameChartContext(previous, frame);
+      if (previous?.bars !== frame.bars || changed) {
+        readout = '';
+        controller.setData(
+          frame.bars,
+          previous?.symbol === frame.symbol ? 'preserve' : 'fit'
+        );
+      }
+      if (!previous || previous.presentation !== frame.presentation)
+        applyTheme();
+      const levels = (frame.levels ?? []).filter(
+        (level) => !level.symbol || level.symbol === frame.symbol
+      );
+      controller.setLevels(levels);
+      controller.setSelected(
+        levels.some((level) => level.id === frame.selectedId)
+          ? frame.selectedId
+          : null
+      );
+      if (
+        changed ||
+        previous?.bars !== frame.bars ||
+        previous?.overlays !== frame.overlays
+      ) {
+        for (const layer of layers) layer.remove();
+        layers = [];
+        const times = new Set(frame.bars.map((bar) => bar.time));
+        for (const overlay of frame.overlays ?? []) {
+          if (!sameChartContext(frame, overlay.context)) continue;
+          const layer = controller.addOverlay(overlay.spec);
+          layer.setData(
+            overlay.points.filter((point) => times.has(point.time))
+          );
+          layer.setMarkers(
+            (overlay.markers ?? []).filter((marker) => times.has(marker.time))
+          );
+          layers.push(layer);
+        }
+      }
+    });
+    return () => {
+      unsubscribe();
+      detach();
+      observer.disconnect();
+      scheme.removeEventListener('change', applyTheme);
+      controller.destroy();
+    };
+  });
+</script>
+
+<section
+  {...presentation?.target('root')}
+  aria-label={props.label ?? 'Price chart'}
+>
+  <div
+    {...presentation?.target('plot')}
+    class:plot-height={true}
+    bind:this={plot}
+  ></div>
+  <output aria-label="Chart readout">{readout || market}</output>
+</section>
+
+<style>
+  .plot-height {
+    min-width: 0;
+    height: var(--trading-chart-height, 20rem);
+  }
+  output {
+    display: block;
+    min-height: 1.5em;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

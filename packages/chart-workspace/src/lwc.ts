@@ -31,32 +31,24 @@ import {
 	type MouseEventParams
 } from 'lightweight-charts';
 import type { Bar, ChartCallbacks, ChartController, ChartHost, CrosshairRead, OverlayHandle, OverlayMarker, OverlayPoint, OverlaySpec, PriceLevel } from './types.js';
+import { defaultChartPresentation, type ChartPresentation } from './presentation.js';
 
 const HIT_PX = 6;
 const CLICK_MAX_PX = 4;
-const LEVEL_COLOR = '#e0c96b';
-const LEVEL_SELECTED = '#ffd54a';
 
-export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks): ChartController {
+export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks, presentation: Partial<ChartPresentation> = {}): ChartController {
+	let theme = { ...defaultChartPresentation, ...presentation };
+	let destroyed = false;
 	const chart: IChartApi = createChart(host.container, {
 		autoSize: true,
-		layout: { background: { color: '#101418' }, textColor: '#d6e2f0' },
-		grid: {
-			vertLines: { color: '#1c232b' },
-			horzLines: { color: '#1c232b' }
-		},
 		timeScale: { timeVisible: true, secondsVisible: false },
 		crosshair: { mode: 0 }
 	});
 	const series: ISeriesApi<'Candlestick'> = chart.addSeries(CandlestickSeries, {
-		upColor: '#2f9e63',
-		downColor: '#d05050',
-		borderVisible: false,
-		wickUpColor: '#2f9e63',
-		wickDownColor: '#d05050'
+		borderVisible: false
 	});
 
-	let data: Bar[] = bars;
+	let data: Bar[] = [];
 	let latest: CrosshairRead | null = null;
 	chart.subscribeCrosshairMove((param: MouseEventParams) => {
 		if (param.point === undefined || param.time === undefined) {
@@ -71,7 +63,11 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 			return;
 		}
 		const t = param.time as UTCTimestamp as unknown as number;
-		latest = { price: price as number, time: t, bar: data.find((b) => b.time === t) ?? null };
+		latest = {
+			price: price as number,
+			time: t,
+			bar: data.find((b) => b.time === t) ?? null
+		};
 		cb.onCrosshairMove(latest);
 	});
 
@@ -82,7 +78,7 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 	function styleLine(entry: { line: IPriceLine; level: PriceLevel }): void {
 		const selected = entry.level.id === selectedId;
 		entry.line.applyOptions({
-			color: selected ? LEVEL_SELECTED : LEVEL_COLOR,
+			color: selected ? theme.selected : theme.level,
 			lineWidth: selected ? 2 : 1,
 			title: entry.level.note ?? 'level'
 		});
@@ -101,7 +97,7 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 			if (!existing) {
 				const line = series.createPriceLine({
 					price: level.price,
-					color: LEVEL_COLOR,
+					color: theme.level,
 					lineWidth: 1,
 					lineStyle: LineStyle.Dashed,
 					axisLabelVisible: true,
@@ -110,7 +106,10 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 				const entry = { line, level };
 				drawn.set(id, entry);
 				styleLine(entry);
-			} else if (existing.level.price !== level.price || existing.level.note !== level.note) {
+			} else if (
+				existing.level.price !== level.price ||
+				existing.level.note !== level.note
+			) {
 				existing.level = level;
 				existing.line.applyOptions({ price: level.price });
 				styleLine(existing);
@@ -125,7 +124,7 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 
 	// ---- pointer interaction: select / drag-move / create ----------------
 	let dragId: string | null = null;
-	let dragStartY = 0;
+	let pointer: number | null = null;
 	let dragOrigPrice = 0;
 	let dragMoved = false;
 	let downX = 0;
@@ -148,7 +147,8 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 	}
 
 	function onPointerDown(e: PointerEvent): void {
-		if (e.button !== 0) return;
+		if (e.button !== 0 || pointer !== null) return;
+		pointer = e.pointerId;
 		const rect = host.container.getBoundingClientRect();
 		downX = e.clientX - rect.left;
 		downY = e.clientY - rect.top;
@@ -159,7 +159,6 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 			const entry = drawn.get(dragId);
 			if (entry) {
 				dragOrigPrice = entry.level.price;
-				dragStartY = downY;
 				// suppress chart panning while a level drag is armed; restored on pointerup
 				chart.applyOptions({ handleScroll: false });
 				try {
@@ -173,10 +172,15 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 	}
 
 	function onPointerMove(e: PointerEvent): void {
+		if (e.pointerId !== pointer) return;
 		const rect = host.container.getBoundingClientRect();
 		const x = e.clientX - rect.left;
 		const y = e.clientY - rect.top;
-		if (Math.abs(x - downX) > CLICK_MAX_PX || Math.abs(y - downY) > CLICK_MAX_PX) dragMoved = true;
+		if (
+			Math.abs(x - downX) > CLICK_MAX_PX ||
+			Math.abs(y - downY) > CLICK_MAX_PX
+		)
+			dragMoved = true;
 		if (dragId === null) return;
 		const price = series.coordinateToPrice(y);
 		const entry = dragId !== null ? drawn.get(dragId) : undefined;
@@ -187,9 +191,10 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 	}
 
 	function onPointerUp(e: PointerEvent): void {
+		if (e.pointerId !== pointer) return;
+		pointer = null;
 		const rect = host.container.getBoundingClientRect();
 		const y = e.clientY - rect.top;
-		const wasDrag = dragId;
 		if (dragId !== null) {
 			chart.applyOptions({ handleScroll: true });
 			const entry = drawn.get(dragId);
@@ -197,6 +202,7 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 				if (dragMoved) {
 					const price = series.coordinateToPrice(y);
 					if (price !== null && (price as number) !== dragOrigPrice) {
+						entry.line.applyOptions({ price: entry.level.price });
 						cb.onLevelMoved(dragId, price as number);
 					} else {
 						entry.line.applyOptions({ price: dragOrigPrice }); // snap back
@@ -214,7 +220,6 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 			dragId = null;
 			return;
 		}
-		void wasDrag;
 		// empty-space short press → create; anything that moved is a pan
 		if (!downOnLevel && !dragMoved && e.button === 0) {
 			const price = series.coordinateToPrice(y);
@@ -225,12 +230,32 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 	host.container.addEventListener('pointerdown', onPointerDown);
 	host.container.addEventListener('pointermove', onPointerMove);
 	host.container.addEventListener('pointerup', onPointerUp);
+	function cancelPointer(e: PointerEvent): void {
+		if (pointer !== e.pointerId) return;
+		pointer = null;
+		if (dragId !== null) {
+			drawn.get(dragId)?.line.applyOptions({ price: dragOrigPrice });
+			chart.applyOptions({ handleScroll: true });
+			dragId = null;
+		}
+	}
+	host.container.addEventListener('pointercancel', cancelPointer);
+	host.container.addEventListener('lostpointercapture', cancelPointer);
+	function leave(e: PointerEvent): void {
+		if (!host.container.hasPointerCapture(e.pointerId)) cancelPointer(e);
+	}
+	host.container.addEventListener('pointerleave', leave);
 
-	// ---- overlay series (G3 bounded extension, D-006-pre-authorized) ----- 
+	// ---- overlay series (G3 bounded extension, D-006-pre-authorized) -----
 	type MarkerPlugin = ReturnType<typeof createSeriesMarkers>;
 	const overlays = new Map<
 		string,
-		{ series: ISeriesApi<'Line'> | ISeriesApi<'Area'> | ISeriesApi<'Histogram'>; markers: MarkerPlugin | null; spec: OverlaySpec; dead: boolean }
+		{
+			series: ISeriesApi<'Line'> | ISeriesApi<'Area'> | ISeriesApi<'Histogram'>;
+			markers: MarkerPlugin | null;
+			spec: OverlaySpec;
+			dead: boolean;
+		}
 	>();
 
 	function addOverlay(spec: OverlaySpec): OverlayHandle {
@@ -239,16 +264,34 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 		// its handle is marked DEAD so stale references can never draw again.
 		const existing = overlays.get(spec.id);
 		if (existing) {
-			try { chart.removeSeries(existing.series as never); } catch { /* chart gone */ }
+			try {
+				chart.removeSeries(existing.series as never);
+			} catch {
+				/* chart gone */
+			}
 			existing.dead = true;
 		}
-		const def = spec.kind === 'area' ? AreaSeries : spec.kind === 'histogram' ? HistogramSeries : LineSeries;
+		const def =
+			spec.kind === 'area'
+				? AreaSeries
+				: spec.kind === 'histogram'
+					? HistogramSeries
+					: LineSeries;
 		const options: Record<string, unknown> = {};
-		if (spec.color) options.color = spec.color;
+		Object.assign(options, overlayColor(spec));
 		if (spec.lineWidth) options.lineWidth = spec.lineWidth;
 		if (spec.pane === 'sub') options.priceScaleId = ''; // forces a separate scale inside the lower pane
-		const s = (spec.pane === 'sub' ? chart.addSeries(def, options, 1) : chart.addSeries(def, options)) as ISeriesApi<'Line'>;
-		const entry: { series: ISeriesApi<'Line'> | ISeriesApi<'Area'> | ISeriesApi<'Histogram'>; markers: MarkerPlugin | null; spec: OverlaySpec; dead: boolean } = { series: s, markers: null, spec, dead: false };
+		const s = (
+			spec.pane === 'sub'
+				? chart.addSeries(def, options, 1)
+				: chart.addSeries(def, options)
+		) as ISeriesApi<'Line'>;
+		const entry: {
+			series: ISeriesApi<'Line'> | ISeriesApi<'Area'> | ISeriesApi<'Histogram'>;
+			markers: MarkerPlugin | null;
+			spec: OverlaySpec;
+			dead: boolean;
+		} = { series: s, markers: null, spec, dead: false };
 		overlays.set(spec.id, entry);
 		const guard = <T>(fn: () => T): T | undefined => {
 			if (entry.dead) return undefined; // replaced/removed handle: inert by contract
@@ -264,8 +307,12 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 						if (p.time === last) continue;
 						if (last !== null && p.time < last) continue; // refuse out-of-order rather than corrupt the series
 						last = p.time;
-						rows.push(p.value === null ? { time: p.time as UTCTimestamp } : { time: p.time as UTCTimestamp, value: p.value });
-						}
+						rows.push(
+							p.value === null
+								? { time: p.time as UTCTimestamp }
+								: { time: p.time as UTCTimestamp, value: p.value }
+						);
+					}
 					s.setData(rows as never);
 				});
 			},
@@ -281,9 +328,10 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 					entry.markers.setMarkers(
 						markers.map((m) => ({
 							time: m.time as UTCTimestamp,
-							position: (m.shape === 'arrowUp' ? 'aboveBar' : 'belowBar') as 'aboveBar' | 'belowBar',
+							position: (m.shape === 'arrowUp' ? 'aboveBar' : 'belowBar') as
+								'aboveBar' | 'belowBar',
 							shape: m.shape,
-							color: spec.color ?? '#e0c96b',
+							color: spec.color ?? theme.overlay,
 							text: m.text ?? ''
 						}))
 					);
@@ -291,7 +339,11 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 			},
 			remove(): void {
 				guard(() => {
-					try { chart.removeSeries(s); } catch { /* already removed with the chart */ }
+					try {
+						chart.removeSeries(s);
+					} catch {
+						/* already removed with the chart */
+					}
 					if (overlays.get(spec.id) === entry) overlays.delete(spec.id);
 					entry.dead = true;
 				});
@@ -302,14 +354,89 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 	function removeOverlay(id: string): void {
 		const e = overlays.get(id);
 		if (!e) return;
-		try { chart.removeSeries(e.series as never); } catch { /* chart may be gone */ }
+		e.dead = true;
+		try {
+			chart.removeSeries(e.series as never);
+		} catch {
+			/* chart may be gone */
+		}
 		overlays.delete(id);
 	}
 
-	return {
-		coordinateToPrice: (y: number) => series.coordinateToPrice(y) as number | null,
+	function overlayColor(spec: OverlaySpec) {
+		const color = spec.color ?? theme.overlay;
+		return spec.kind === 'area'
+			? { lineColor: color, topColor: color, bottomColor: 'transparent' }
+			: { color };
+	}
+	function applyPresentation(patch: Partial<ChartPresentation>): void {
+		theme = { ...theme, ...patch };
+		chart.applyOptions({
+			layout: {
+				background: { color: theme.background },
+				textColor: theme.text,
+				fontFamily: theme.fontFamily,
+				fontSize: theme.fontSize
+			},
+			grid: {
+				vertLines: { color: theme.grid },
+				horzLines: { color: theme.grid }
+			},
+			rightPriceScale: { borderColor: theme.border },
+			timeScale: { borderColor: theme.border },
+			localization: { locale: theme.locale, timeFormatter: theme.formatTime }
+		});
+		series.applyOptions({
+			upColor: theme.rise,
+			downColor: theme.fall,
+			wickUpColor: theme.rise,
+			wickDownColor: theme.fall,
+			priceFormat: {
+				type: 'price',
+				precision: theme.precision,
+				minMove: theme.minMove
+			}
+		});
+		for (const entry of drawn.values()) styleLine(entry);
+		for (const entry of overlays.values()) {
+			if (!entry.spec.color) {
+				entry.series.applyOptions(overlayColor(entry.spec));
+				if (entry.markers)
+					entry.markers.setMarkers(
+						entry.markers
+							.markers()
+							.map((marker) => ({ ...marker, color: theme.overlay }))
+					);
+			}
+		}
+	}
+	const controller: ChartController = {
+		applyPresentation,
+		visibleRange: () => {
+			const range = chart.timeScale().getVisibleRange();
+			return range ? { from: Number(range.from), to: Number(range.to) } : null;
+		},
+		setVisibleRange: ({ from, to }) => {
+			if (
+				data.length &&
+				Number.isFinite(from) &&
+				Number.isFinite(to) &&
+				from < to
+			) {
+				chart
+					.timeScale()
+					.setVisibleRange({
+						from: from as UTCTimestamp,
+						to: to as UTCTimestamp
+					});
+			}
+		},
+		coordinateToPrice: (y: number) =>
+			series.coordinateToPrice(y) as number | null,
 		priceToCoordinate: (price: number) => series.priceToCoordinate(price),
-		setData(b2: Bar[]) {
+		setData(b2: Bar[], viewport = 'fit') {
+			const range = viewport === 'preserve' ? controller.visibleRange() : null;
+			latest = null;
 			data = b2;
 			series.setData(
 				b2.map((b) => ({
@@ -320,7 +447,15 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 					close: b.close
 				}))
 			);
-			chart.timeScale().fitContent();
+			if (
+				range &&
+				b2.length &&
+				range.from < range.to &&
+				range.to >= b2[0].time &&
+				range.from <= b2[b2.length - 1].time
+			) {
+				controller.setVisibleRange(range);
+			} else if (b2.length) chart.timeScale().fitContent();
 		},
 		setLevels,
 		setSelected,
@@ -328,10 +463,20 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks)
 		addOverlay,
 		removeOverlay,
 		destroy: () => {
+			if (destroyed) return;
+			destroyed = true;
+			for (const entry of overlays.values()) entry.dead = true;
+			overlays.clear();
 			host.container.removeEventListener('pointerdown', onPointerDown);
 			host.container.removeEventListener('pointermove', onPointerMove);
 			host.container.removeEventListener('pointerup', onPointerUp);
+			host.container.removeEventListener('pointercancel', cancelPointer);
+			host.container.removeEventListener('lostpointercapture', cancelPointer);
+			host.container.removeEventListener('pointerleave', leave);
 			chart.remove();
 		}
 	};
+	applyPresentation(presentation);
+	controller.setData(bars);
+	return controller;
 }
