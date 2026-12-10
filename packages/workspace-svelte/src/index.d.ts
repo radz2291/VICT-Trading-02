@@ -77,6 +77,8 @@ export { createWorkspaceController } from './workspace-controller.js';
 export { createScriptController } from './script-controller.js';
 export type * from './workspace-controller.js';
 export type * from './script-controller.js';
+export { createSimulationController } from './simulation-controller.js';
+export type * from './simulation-controller.js';
 import type {
   WorkspaceOptions,
   WorkspaceInstrument,
@@ -91,6 +93,7 @@ export interface TradingWorkspaceConfig extends WorkspaceOptions {
   theme?: 'light' | 'dark';
   permissions?: string[];
   fill?: import('@vict-trading/trading-kit').FillAssumptions;
+  simulation?: { replayStart?: number; paperStart?: number };
   configureDocuments?: (documents: UiDocument[]) => UiDocument[] | void;
   onActionResult?: (
     id: string,

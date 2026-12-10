@@ -5,6 +5,7 @@
   import '@victframework/ui-svelte/catalog.css';
   import ChartScope from './ChartScope.svelte';
   import Fragment from './Fragment.svelte';
+  import SimulationDesk from './SimulationDesk.svelte';
   import {compileWorkspace,workspaceDocuments,workspacePermissions} from './fragments.js';
   import {createWorkspaceDispatch} from './commands.js';
   import {createWorkspaceController} from './workspace-controller.js';
@@ -71,7 +72,7 @@
   function handlers(){
     const methods={
       instrument:v=>workspace.setSymbol(v),timeframe:v=>workspace.setTimeframe(v),
-      drawings:()=>openPanel('Drawings'),replay:()=>openPanel('Replay'),scripts:()=>openPanel('Scripts'),close:()=>openPanel(''),
+      drawings:()=>openPanel('Drawings'),replay:()=>openPanel('Replay'),scripts:()=>openPanel('Scripts'),simulation:()=>openPanel('Simulation'),close:()=>openPanel(''),
       draw:v=>workspace.draw(v),addLevel:()=>workspace.addLevel(),selectLevel,saveLevel,removeLevel:()=>workspace.removeLevel(),
       undo:()=>workspace.undo(),redo:()=>workspace.redo(),
       startReplay,step:()=>workspace.stepReplay(),play:()=>workspace.playReplay(),pause:()=>workspace.pauseReplay(),
@@ -141,6 +142,13 @@
             <div class="market-picker"><div class="instrument-picker">{@render controls('instrument')}</div><div class="timeframe-picker">{@render controls('timeframes')}</div></div>
             <div class="panel-toggles">{@render controls('panels')}</div>
           </section>
+          {#if panel==='Simulation'}
+            {#key JSON.stringify([market.symbol,market.timeframe])}
+              <SimulationDesk {plan} config={settings} {instrument} timeframe={market.timeframe}
+                replayStart={market.mode==='replay'?market.instant:settings.simulation?.replayStart}
+                close={()=>dispatch('trading.close',{value:''})}/>
+            {/key}
+          {:else}
           <div class="work-area" class:panel-visible={!!panel}>
             <article class="chart-card">
               <header class="quote-header">
@@ -225,6 +233,7 @@
               </aside>
             {/if}
           </div>
+          {/if}
           {#if warning || market.status==='failed' || library?.status==='failed'}
             <p class="workspace-warning" role="alert">{warning||market.message||library.message}</p>
           {/if}

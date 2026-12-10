@@ -1,5 +1,9 @@
 # @vict-trading/workspace-svelte
 
+Version 0.3.0 adds a simulated account desk to `TradingWorkspace`. Install the matching local `@vict-trading/trading-kit@0.4.0` archive. The package's `./controllers` export includes `createSimulationController`, with separate replay and generated-paper streams. The desk asks for an account before opening its ledger. Hosts can supply epoch-second seeds in `config.simulation.replayStart` and `paperStart`. A saved account restores its own seed and clock.
+
+The stock `Simulation` action needs `simulation.inspect`. Each mode uses its own `simulation.replay.*` or `simulation.paper.*` grants for `read`, `trade`, `decide`, `note`, `rule`, `advance`, `finish`, and `retry`. Stock controls dispatch compiled actions through the host's grant-checked adapter. Order, rule, and decision writes use the kit's actual decision store, user-visible acknowledgements and recovery receipts. The injected storage must satisfy the kit's same-context single-writer contract.
+
 The reusable presentation adapter registers a real financial chart as a VICT component and supplies stock button fragments. The consumer provides already capped, normalized frames, storage and its native action dispatcher. Install the packed `@vict-trading/chart-workspace@0.2.0`, this archive and the qualified Foundry UI packages.
 
 ## Mount a view

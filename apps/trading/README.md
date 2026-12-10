@@ -1,5 +1,7 @@
 # VICT Trading
 
+Open **Simulation** and choose **Replay simulation** for historical practice or **Paper simulation** for a separate generated-fixture account. Each account advances one complete candle at a time. Set quantity, stop and target for a manual ticket, take or decline a detected opportunity, record an observation, or run a bounded mechanical rule. Account activity shows the actual simulated orders, fills, costs and decision history. The two clocks and accounts restore separately on reload.
+
 Run from `apps/trading` on Node 22.23.5 and npm 10.9.9.
 
 ```powershell
