@@ -76,7 +76,11 @@ export interface OverlayHandle {
 }
 
 export interface ChartController {
-	setData(bars: Bar[]): void;
+	/** Default retains the legacy fit-all behavior. Preserve keeps the selected market-time range when possible. */
+	setData(bars: Bar[], viewport?: 'fit' | 'preserve'): void;
+	applyPresentation(options: Partial<import('./presentation.js').ChartPresentation>): void;
+	visibleRange(): { from: number; to: number } | null;
+	setVisibleRange(range: { from: number; to: number }): void;
 	/** Replace the full set of drawn horizontal levels (diffed by level id). */
 	setLevels(levels: PriceLevel[]): void;
 	/** Visually highlight the selected level; null clears. */

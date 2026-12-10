@@ -5,6 +5,8 @@
  * The package imports nothing from any host app and owns no storage.
  */
 export { createLwcChart as createChart } from './lwc.js';
+export { defaultChartPresentation } from './presentation.js';
+export type { ChartPresentation } from './presentation.js';
 export { DrawingWorkspace } from './workspace.js';
 export type { CreateLevelInput, MutationResult, WorkspaceOptions } from './workspace.js';
 export type { OverlayHandle, OverlayMarker, OverlayPoint, OverlaySpec } from './types.js';
