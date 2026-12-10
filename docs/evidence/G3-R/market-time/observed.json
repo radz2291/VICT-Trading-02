@@ -1,0 +1,62 @@
+{
+  "market": [
+    {
+      "granularity": "15m",
+      "legacyHost": 2023,
+      "closedBars": 2023,
+      "excessLegacyBucketStarts": []
+    },
+    {
+      "granularity": "1h",
+      "legacyHost": 506,
+      "closedBars": 505,
+      "excessLegacyBucketStarts": [
+        1767585600
+      ]
+    },
+    {
+      "granularity": "4h",
+      "legacyHost": 127,
+      "closedBars": 124,
+      "excessLegacyBucketStarts": [
+        1767585600,
+        1767830400,
+        1767844800
+      ]
+    }
+  ],
+  "persistence": [
+    "pre-read refusal",
+    "legacy bytes untouched on load",
+    "pending snapshot",
+    "FIFO rebase after thrown write",
+    "unreadable refusal",
+    "compare-and-swap conflict",
+    "explicit recovery",
+    "detached snapshots",
+    "refused run append",
+    "delayed run commit",
+    "draft deletion preserves run bytes",
+    "fresh restart matches last successful commit"
+  ],
+  "replay": [
+    "symbol stamped",
+    "step and level restored",
+    "unreadable record preserved",
+    "durable reset",
+    "isolated namespace"
+  ],
+  "identities": {
+    "unchangedHandRun": "50fc18824d6693e7437b041fed0f2419759c07791866bedefd4ca1fc52cfff05",
+    "historicalOpenFilter": "c6ecc8ff4bff10f980c12771cd95404b5c808fcfb336c0a2bf2e59c6b642fa34",
+    "closedHistoricalQuery": "4453ec16879c3ba91e6c6c47ebe1a5a3187c5fe8e3f8ee10c58d4686a633f244",
+    "oldCounts": [
+      1,
+      2
+    ],
+    "correctedCounts": [
+      0,
+      1
+    ]
+  }
+}

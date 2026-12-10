@@ -149,24 +149,12 @@ export const DRIVER_SOURCE = `
       if (ext.bars.length) c.last = ext.bars[ext.bars.length - 1].time;
       c.servedUntil = ext.servedUntil;
     }
-    var servedUntil = c.servedUntil;
-    var arr = c.bars;
-    var capped = false;
-    if (until !== null && until !== undefined && Number(until) > servedUntil) {
-      // capped request: routed to the host so the request/served record is
-      // authoritative (R1 evidence) — the host serves the same capped prefix
+    // Preserve future-capped query receipts and use the canonical closed-slot
+    // implementation for earlier cutoffs too. A candle's open is not its close.
+    if (until !== null && until !== undefined && until !== c.servedUntil) {
       return callHost('bars', JSON.stringify({ until: Number(until), granularity: g }));
     }
-    if (until !== null && until !== undefined) {
-      var lim = Number(until);
-      capped = servedUntil < lim;
-      var hi = arr.length;
-      var lo = 0;
-      while (lo < hi) { var mid = (lo + hi) >> 1; if (arr[mid].time <= lim) lo = mid + 1; else hi = mid; }
-      arr = arr.slice(0, lo);
-      servedUntil = Math.min(servedUntil, lim);
-    }
-    return { bars: arr, servedUntil: servedUntil, requestedUntil: until === undefined || until === null ? null : Number(until), capped: capped };
+    return { bars: c.bars, servedUntil: c.servedUntil, requestedUntil: until, capped: false };
   }
   var api = {
     bars: function (q) {

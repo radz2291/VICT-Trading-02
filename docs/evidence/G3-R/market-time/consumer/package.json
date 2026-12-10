@@ -1,0 +1,9 @@
+{
+  "name": "vtrade-004-consumer-proof",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vict-trading/trading-kit": "file:vendor/vict-trading-trading-kit-0.3.0.tgz",
+    "legacy-kit": "file:vendor/vict-trading-trading-kit-0.2.2.tgz"
+  }
+}

@@ -2,12 +2,24 @@
 
 Headless **replay capability** for a market-data workspace: a market-time replay clock with a **hard future-guard**, clock-capped data queries, honest availability semantics, drawing-visibility provenance rules, and a replay session persisted **only** through a port the consumer supplies.
 
-- **Renders nothing. Fetches nothing. Owns no storage. Zero runtime dependencies.**
+- The kit uses QuickJS for deterministic scripts. Consumers supply data, runtime configuration and storage.
 - Never consults the wall clock for market-time decisions — replay time moves only through explicit `advance`/`setFrame` calls.
 - Does NOT import `@vict-trading/chart-workspace` and is not imported by it (D-002 rule R4). The consumer app composes both.
 
 > **NOT published to npm.** Install from the packed artifact path only:
-> `npm install @vict-trading/trading-kit@file:/absolute/path/to/vict-trading-trading-kit-0.1.0.tgz`
+> `npm install @vict-trading/trading-kit@file:/absolute/path/to/vict-trading-trading-kit-0.3.0.tgz`
+
+## Current, replay and script workspaces in 0.3.0
+
+`readMarketFrame({ source, rules, asOf, granularity })` provides closed OHLC bars, clock-visible missing intervals and a status at the supplied market time. Support is 15m, 1h and 4h. A higher-timeframe candle requires every UTC-aligned base slot and its close by the cutoff. Replay uses `createDataSession` with the moving replay clock. The backtest uses the same frame for its range and final gap evidence.
+
+`createScriptWorkspace({ drafts, runs, maxRuns? })` owns the version-1 draft and run records. Each port reads raw JSON (or null) and compares and swaps the exact expected bytes. Call `load()` before mutations and after repairing storage. `snapshot()` returns detached committed drafts and runs. Keep the editor's unsaved text separately. Provide caller-owned IDs and timestamps to `saveDraft({id,name,source,builtin,updatedAt})`, and use `deleteDraft(id)` to remove a draft. `BUILTIN_INDICATORS.SMA` and `.EMA` contain the original editable source templates.
+
+`runDraft(id, config, finishedAt)` consumes the committed source plus ordinary backtest configuration without `scriptSource`. A successful persistence outcome has `ok:true` and the stored run in `value`; inspect its script `status` separately. The workspace appends runs and retains the most recent 12 by default, matching the legacy policy. Editing a draft does not modify a stored run. Calls execute FIFO per workspace, compute changes against the re-read record at execution time, and expose new state only after a successful write. A read failure, CAS refusal or port exception preserves the committed view. Failure semantics require the port to preserve previous bytes on refusal or throw.
+
+The optional `@vict-trading/trading-kit/storage` export supplies `createStorageRecordPort(storage,key)` and `createStorageReplayPort(storage,key)` for standard synchronous Web Storage. Choose separate keys per workspace and instrument. Inject a dedicated replay port plus `{symbol}` into `ReplaySession` when labeling records. An untagged legacy replay needs an instrument-specific port. Web Storage calls are synchronous within a single writer context. Concurrent processes or browser tabs require an atomic multi-writer port or a common lock. Nonconforming backends that write partial bytes before throwing cannot provide rollback through these adapters.
+
+The default backtest engine retains the original identity for unaffected runs. A run using an earlier explicit guest cutoff now gets a recorded closed-bar query. Runs whose final gap evidence changes at the requested cutoff also receive corrected evidence. These paths add `+closed-cutoff.1` to the engine version used in run and fill identities. Existing immutable records retain their original interpretation and ID.
 
 ## Precision rules implemented
 
