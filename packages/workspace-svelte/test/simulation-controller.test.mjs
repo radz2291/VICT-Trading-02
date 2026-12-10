@@ -281,3 +281,55 @@ test('opening paper only never reads or writes replay keys until a deliberate mo
   assert(accesses.every((key) => scopeOf(key) === 'replay'));
   controller.dispose();
 });
+
+test('status-only changes reuse the frame and a failed chart observer cannot prevent or duplicate fills', async () => {
+  const { open } = fixture();
+  const controller = open();
+  await passes(controller.ready);
+  const frames = [];
+  const statuses = [];
+  const stopThrowing = controller.view.subscribe((frame) => {
+    if (frame.overlays?.length) throw Error('Value is null');
+  });
+  controller.view.subscribe((frame) => frames.push(frame));
+  const stopStatusFailure = controller.subscribe(() => {
+    throw Error('Injected status observer failure');
+  });
+  controller.subscribe((snapshot) => statuses.push(snapshot.status));
+  assert.equal(
+    controller.snapshot().presentationProblem.code,
+    'SIMULATION_OBSERVER_FAILED'
+  );
+  const first = frames[0];
+  await passes(controller.note('Note-only transaction'));
+  assert.deepEqual(frames, [first]);
+  await passes(controller.take(take));
+  assert.equal(frames.length, 2);
+  assert.equal(
+    controller.snapshot().presentationProblem.code,
+    'SIMULATION_CHART_RENDER_FAILED'
+  );
+  assert.match(
+    controller.snapshot().presentationProblem.message,
+    /Value is null/
+  );
+  assert.equal(controller.snapshot().state.orders.length, 1);
+  assert.equal(controller.snapshot().pending, null);
+  await passes(controller.advance());
+  assert.equal(frames.length, 3);
+  assert.equal(controller.snapshot().state.fills.length, 2);
+  assert.equal(controller.snapshot().pending, null);
+  assert(statuses.includes('saving') && statuses.at(-1) === 'ready');
+  stopThrowing();
+  stopStatusFailure();
+  await passes(controller.advance());
+  assert.equal(frames.length, 4);
+  assert.equal(controller.snapshot().presentationProblem, null);
+  assert.equal(controller.snapshot().state.fills.length, 2);
+  const restarted = open();
+  await passes(restarted.ready);
+  assert.equal(restarted.snapshot().state.fills.length, 2);
+  assert.equal(restarted.snapshot().state.orders.length, 1);
+  restarted.dispose();
+  controller.dispose();
+});

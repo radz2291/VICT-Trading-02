@@ -180,24 +180,71 @@ export function createSimulationController({
   let disposed = false;
   let pendingQueue = Promise.resolve();
   let snapshot;
-  const emptyFrame = () => ({
+  let chartProblem = null;
+  let publishingFrame = false;
+  const emptyFrame = {
     symbol,
     timeframe,
     contextId: 'simulation-loading',
     bars: [],
-  });
-  const view = createChartView(emptyFrame());
+  };
+  let publishedFrame = emptyFrame;
+  const chartView = createChartView(emptyFrame);
 
-  function render(status, problem) {
-    const active = modesState.get(mode);
-    const saved = active?.saved;
-    let frame = emptyFrame();
-    let activeOpportunity = null;
-    let expiredOpportunity = null;
-    let canSubmit = false;
-    if (saved) {
-      const state = saved.state;
-      const market = marketAt(state.asOf);
+  function presentationFailure(code, description, error) {
+    const detail = error instanceof Error ? error.message : '';
+    return { code, message: detail ? description + ' ' + detail : description };
+  }
+
+  function notify(listener) {
+    try {
+      listener(structuredClone(snapshot));
+    } catch (error) {
+      snapshot.presentationProblem ??= presentationFailure(
+        'SIMULATION_OBSERVER_FAILED',
+        'Simulation status could not be shown.',
+        error
+      );
+    }
+  }
+
+  function reportChartFailure(error) {
+    chartProblem = presentationFailure(
+      'SIMULATION_CHART_RENDER_FAILED',
+      'Simulation chart could not update.',
+      error
+    );
+    if (!publishingFrame && !disposed) {
+      snapshot = { ...snapshot, presentationProblem: chartProblem };
+      for (const listener of listeners) notify(listener);
+    }
+  }
+
+  const view = {
+    ...chartView,
+    subscribe(listener) {
+      // A throwing callback would interrupt Svelte's writable subscriber queue.
+      return chartView.subscribe((frame) => {
+        try {
+          listener(frame);
+        } catch (error) {
+          reportChartFailure(error);
+        }
+      });
+    },
+  };
+
+  function chartFrame(market, state) {
+    // Reads return new objects even when the journal bytes are unchanged.
+    const key = JSON.stringify([
+      state.executionId,
+      state.asOf,
+      state.orders,
+      state.fills,
+      state.protection,
+    ]);
+    if (market.renderKey !== key) {
+      const bars = marketAt(state.asOf).bars;
       const context = {
         symbol,
         timeframe,
@@ -207,33 +254,61 @@ export function createSimulationController({
           state.asOf,
         ]),
       };
+      market.renderKey = key;
+      market.frame = {
+        ...context,
+        bars,
+        presentation: { precision, minMove },
+        levels: levelsFor(state),
+        overlays: overlaysFor(state, context, bars),
+      };
+    }
+    return market.frame;
+  }
+
+  function render(status, problem) {
+    const market = modesState.get(mode);
+    const saved = market?.saved;
+    let frame = emptyFrame;
+    let activeOpportunity = null;
+    let expiredOpportunity = null;
+    let canSubmit = false;
+    if (saved) {
+      const state = saved.state;
+      frame = chartFrame(market, state);
       const { active, expired } = readOpportunities(
         state,
-        market.bars,
+        frame.bars,
         saved.decisions
       );
       activeOpportunity = userOpportunity(active);
       expiredOpportunity = userOpportunity(expired);
-      const last = market.bars.at(-1);
+      const last = frame.bars.at(-1);
       canSubmit =
         !state.finished &&
         !saved.pending &&
         !state.orders.some((order) => order.status === 'pending') &&
         !!last &&
         last.time + TF_SECONDS[timeframe] === state.asOf;
-      frame = {
-        ...context,
-        bars: market.bars,
-        presentation: { precision, minMove },
-        levels: levelsFor(state),
-        overlays: overlaysFor(state, context, market.bars),
-      };
+    }
+    if (!disposed && frame !== publishedFrame) {
+      publishedFrame = frame;
+      chartProblem = null;
+      publishingFrame = true;
+      try {
+        chartView.setFrame(frame);
+      } catch (error) {
+        reportChartFailure(error);
+      } finally {
+        publishingFrame = false;
+      }
     }
     snapshot = {
       mode,
       status,
       message: problem?.message ?? '',
       code: problem?.code ?? null,
+      presentationProblem: chartProblem,
       state: saved?.state ?? null,
       decisions: saved?.decisions ?? [],
       receipts: saved?.receipts ?? [],
@@ -251,8 +326,7 @@ export function createSimulationController({
       horizon,
     };
     if (disposed) return;
-    view.setFrame(frame);
-    for (const listener of listeners) listener(structuredClone(snapshot));
+    for (const listener of listeners) notify(listener);
   }
 
   async function load(market) {
@@ -490,7 +564,7 @@ export function createSimulationController({
     snapshot: () => structuredClone(snapshot),
     subscribe(listener) {
       listeners.add(listener);
-      listener(structuredClone(snapshot));
+      notify(listener);
       return () => listeners.delete(listener);
     },
     setMode(next) {

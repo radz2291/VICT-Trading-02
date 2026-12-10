@@ -49,6 +49,8 @@ export interface SimulationSnapshot {
   status: 'loading' | 'ready' | 'saving' | 'failed';
   message: string;
   code: string | null;
+  /** Status or chart observer failure, independent of the committed command outcome. */
+  presentationProblem: { code: string; message: string } | null;
   state: SimulationState | null;
   decisions: DecisionEvidenceRecord[];
   receipts: SimulationReceipt[];
