@@ -12,6 +12,8 @@
 
 **Current execution limit:** the owner accepted VTRADE-007 and VTRADE-008 and directed “OK proceed with G4 completion.” Resume at verified package delivery `b153dcf5437deaab49af2a4bee869fbe4402b526`. Complete VTRADE-009 chart-based simulation and VTRADE-010 independent G4 verification under the accepted rules above. Stop after the G4 verdict and review handoff.
 
+**Coverage repair:** the owner directed the orchestrator to expose the audited G0–G4 gaps before G4 verification. Repair replay candle selection and replay drawing editing/history, chart view restoration and configurable workspace presentation, saved script plots and signal-only markers with results, and reusable simulation sessions and saved/automatic rules. The starting integrated candidate is `0b849c1ddd420cf63159d4221b6fa9b1352a70a3`. Standalone chart view links belong to this repair. G5 decision-to-chart navigation and full evidence review remain a separate later stage. Verify the exact repaired candidate again under VTRADE-010.
+
 ## VTRADE-001 · G3-R handoff, 10 December 2026
 
 The owner selected `apps/trading` in this repository and authorized qualifying VICT Foundry `55d64f119dfd694bbd4c5031fc4a97862c7e5c8b` for G3-R. The starting Trading revision is `02cd34d9ae6c2d65351e9bd525feb7d0fc67de68` on `main`. Rolladice VTRADE standard revision 1 applies. Qualification requires installed artifacts, supported public actions and catalog identity.
