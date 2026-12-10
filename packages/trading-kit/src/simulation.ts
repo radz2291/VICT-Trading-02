@@ -128,6 +128,21 @@ export interface Simulation {
 const reject = (code: string, message: string): SimulationRefusal => ({ ok: false, code, message });
 const positive = (value: number) => Number.isFinite(value) && value > 0;
 const hasText = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+const limitNames = new Set(['deadlineMs', 'memoryLimitBytes', 'stackBytes']);
+
+function pinRuleValues(value: unknown, isAllowed: (key: string, value: unknown) => boolean) {
+	if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+	const prototype = Object.getPrototypeOf(value);
+	if (prototype !== Object.prototype && prototype !== null) return null;
+	const pinned: Record<string, unknown> = {};
+	for (const key of Reflect.ownKeys(value)) {
+		if (typeof key !== 'string' || key === '__proto__') return null;
+		const property = Object.getOwnPropertyDescriptor(value, key);
+		if (!property?.enumerable || !Object.hasOwn(property, 'value') || !isAllowed(key, property.value)) return null;
+		pinned[key] = property.value;
+	}
+	return pinned;
+}
 
 function scopeParts(scope: SimulationScope) {
 	return [
@@ -375,18 +390,25 @@ export function createSimulation(config: SimulationConfig): Simulation {
 		async evaluateRule(state, request) {
 			const invalid = validateHeader(state, request);
 			if (invalid) return invalid;
-			const { clock, id, runtime, scriptSource, inputs, limits } = request;
-			if (!hasText(scriptSource) || !runtime || typeof runtime.run !== 'function' ||
-				!inputs || Object.values(inputs).some((value) => (
-					typeof value !== 'string' && typeof value !== 'boolean' && !Number.isFinite(value)
-				))) {
+			const { clock, id, runtime, scriptSource } = request;
+			if (!hasText(scriptSource) || !hasText(runtime?.kind) || !hasText(runtime?.version) || typeof runtime.run !== 'function') {
 				return reject('SIMULATION_RULE_INVALID', 'Rule requires source, a runtime and finite scalar inputs');
 			}
+			const inputs = pinRuleValues(request.inputs, (_key, value) =>
+				typeof value === 'string' || typeof value === 'boolean' || Number.isFinite(value)
+			) as SimulationRuleRequest['inputs'] | null;
+			const limits = request.limits === undefined ? {} : pinRuleValues(request.limits, (key, value) =>
+				limitNames.has(key) && Number.isSafeInteger(value) && (value as number) > 0
+			) as SimulationRuleRequest['limits'] | null;
+			if (!inputs || !limits) {
+				return reject('SIMULATION_RULE_INVALID', 'Rule inputs must be finite scalars, and explicit runtime limits must be positive integers');
+			}
+			const pinnedRuntime: ScriptRuntime = { kind: runtime.kind, version: runtime.version, run: runtime.run.bind(runtime) };
 			let identity: string;
 			try {
 				identity = await sha256Hex(canonicalJson({
 					kind: 'rule', clock, scriptSource, inputs,
-					runtime: { kind: runtime.kind, version: runtime.version }, limits
+					runtime: { kind: pinnedRuntime.kind, version: pinnedRuntime.version }, limits
 				}));
 			} catch {
 				return reject('SIMULATION_RULE_INVALID', 'Rule inputs could not be pinned');
@@ -410,7 +432,7 @@ export function createSimulation(config: SimulationConfig): Simulation {
 				const result = await evaluateBacktestRule({
 					symbol: scope.symbol, baseTimeframe: scope.baseTimeframe, timeframe: scope.timeframe,
 					fromTime: frame.bars[0].time, toTime: clock, sourceBars: base, fill,
-					runtime, scriptSource, inputs, limits
+					runtime: pinnedRuntime, scriptSource, inputs, limits
 				}, bookAtBar);
 				if (result.status !== 'succeeded') {
 					return reject(result.error?.code ?? 'SIMULATION_RULE_FAILED', result.error?.message ?? 'Simulated rule failed');

@@ -159,6 +159,8 @@ test('a serialized idle rule pins the runtime version and returns the durable re
 	const initial = engine.initialState();
 	const mismatch = await engine.applyRuleCommand(initial, { ...command, runtime: { ...command.runtime, version: 'unmatched' } }, runtime);
 	assert.equal(mismatch.code, 'SIMULATION_RUNTIME_MISMATCH');
+	const invalid = await engine.applyRuleCommand(initial, { ...command, limits: { deadlineMs: 0 } }, runtime);
+	assert.equal(invalid.code, 'SIMULATION_RULE_INVALID');
 	const firstResult = ok(await engine.applyRuleCommand(initial, command, runtime));
 	assert.equal(firstResult.receipt.kind, 'rule-idle');
 	assert.equal(firstResult.receipt.reason, 'no-order');
