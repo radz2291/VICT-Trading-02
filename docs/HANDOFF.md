@@ -1,5 +1,15 @@
 # Repository-specific autonomous handoff — VICT Trading Workspace
 
+## G4 · Simulated decisions (draft for owner acceptance)
+
+**Base for execution:** verified G3-R candidate `3834ae1570d6deadc7d98ff2585ef25cc039a20d` plus its evidence commits. At dispatch, record the exact integration SHA, the accepted scope and the current Work dependencies.
+
+**Proposed execution model:** extend the accepted Trading Kit simulation under D-006 with generated market data. Keep replay and paper ledgers, clocks and command identities separate. Paper uses an independently advancing fixture clock and presents its simulated source. Mechanical rules and manual actions use the same fill engine with a declared entry, outcome and reason.
+
+**Assumptions for owner decision:** accept market orders after a candle closes and fill at the next complete candle's open using the existing spread, slippage and per-fill commission. During a gap the order stays pending without a synthetic fill. For an attached stop and target, use the opening price when a gap opens through the stop, the target price for a target exit, and stop-first when a complete candle touches both levels without an observed intrabar order. An exhausted dataset leaves pending orders explicitly unfilled. Record model identity and the applicable assumptions on every persisted simulation result.
+
+**Evidence:** VTRADE-007 owns hand-calculated fills, replay/backtest parity and mode isolation. VTRADE-008 owns immutable take, decline and manually marked evidence and restart reconciliation. VTRADE-009 owns chart-linked paper and replay UI through scoped VICT commands. VTRADE-010 independently tries to falsify the exact integrated candidate, including restart, duplicate protection and both directions of cross-mode refusal. Integrate and push to scoped Trading GitHub branches. G5 starts after the G4 verdict and its own handoff.
+
 ## VTRADE-001 · G3-R handoff, 10 December 2026
 
 The owner selected `apps/trading` in this repository and authorized qualifying VICT Foundry `55d64f119dfd694bbd4c5031fc4a97862c7e5c8b` for G3-R. The starting Trading revision is `02cd34d9ae6c2d65351e9bd525feb7d0fc67de68` on `main`. Rolladice VTRADE standard revision 1 applies. Qualification requires installed artifacts, supported public actions and catalog identity.

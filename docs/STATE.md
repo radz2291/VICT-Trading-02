@@ -1,5 +1,11 @@
 # Current state and decision register
 
+## G3-R independent verdict, 10 December 2026
+
+**PASS WITH NON-BLOCKING FINDINGS** on `3834ae1570d6deadc7d98ff2585ef25cc039a20d`. The fresh VTRADE-006 verifier repeated the product and external consumer checks, compared market and backtest output with the independent required-slot oracle, tested poisoned future data and verified package repacks. The exact release archive includes the repaired public TypeScript controller entry. The 21 product checks and seven adversarial browser scenarios passed. The 16-step legacy reference receipt matched its baseline byte for byte. [Independent report and remaining findings](evidence/G3-R/independent/README.md).
+
+The verifier's disposition is recorded. VTRADE-006 acceptance and the G4 execution handoff govern entry to G4. [G4 draft for owner decision](HANDOFF.md#g4--simulated-decisions-draft-for-owner-acceptance).
+
 ## G3-R qualification, 10 December 2026
 
 The product consumer was assembled for VTRADE-005 from source `22d0675c6d971e8eb6cb5cfef0f101caebc4ec99`. It installs Workspace Svelte 0.2.0 archive SHA-256 `3244cb6d38995c242b80c7f99f8e2a1e51657a1399b900b31e5dfa29d018f8f5`. The [21-step product walkthrough](evidence/G3-R/consumer/README.md) and [external installed consumer](evidence/G3-R/external-consumer/README.md) passed. The external check exercised storage and permission refusals and unchanged bytes, canonical source edit, distinct mounts and themes, reload, teardown and the replay round trip. This is VTRADE-005 review evidence. The G3-R gate is open pending VTRADE-006 independent verification.
