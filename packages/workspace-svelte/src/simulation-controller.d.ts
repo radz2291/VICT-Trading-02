@@ -1,4 +1,8 @@
-import type { FillAssumptions, ScriptRuntime, Timeframe } from '@vict-trading/trading-kit';
+import type {
+  FillAssumptions,
+  ScriptRuntime,
+  Timeframe,
+} from '@vict-trading/trading-kit';
 import type {
   DecisionEvidenceRecord,
   DecisionEvidenceSnapshot,
@@ -12,14 +16,18 @@ import type {
   SimulationState,
 } from '@vict-trading/trading-kit/simulation';
 import type { ChartFrame, ChartView } from './index.js';
-import type { WorkspaceInstrument, WorkspaceOptions } from './workspace-controller.js';
+import type {
+  WorkspaceInstrument,
+  WorkspaceOptions,
+} from './workspace-controller.js';
 
 export type WorkspaceSimulationMode = 'replay' | 'paper';
 export type WorkspaceRuleInputs = Record<string, string | number | boolean>;
 export type WorkspaceSimulationOutcome =
-  | { ok: true; value?: unknown }
-  | { ok: false; code: string; message: string };
-export type SimulationOpportunity = DecisionOpportunity & { side: 'buy' | 'sell' };
+  { ok: true; value?: unknown } | { ok: false; code: string; message: string };
+export type SimulationOpportunity = DecisionOpportunity & {
+  side: 'buy' | 'sell';
+};
 
 export interface SimulationControllerOptions {
   instrument: WorkspaceInstrument;
@@ -68,11 +76,16 @@ export interface SimulationController {
   decline(): Outcome;
   missed(): Outcome;
   note(text: string): Outcome;
-  runRule(request: { scriptSource: string; inputs: WorkspaceRuleInputs }): Outcome;
+  runRule(request: {
+    scriptSource: string;
+    inputs: WorkspaceRuleInputs;
+  }): Outcome;
   advance(): Outcome;
   finish(): Outcome;
   retryPending(): Outcome;
   dispose(): void;
 }
 
-export declare function createSimulationController(options: SimulationControllerOptions): SimulationController;
+export declare function createSimulationController(
+  options: SimulationControllerOptions
+): SimulationController;
