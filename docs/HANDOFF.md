@@ -10,6 +10,8 @@
 
 **Evidence:** VTRADE-007 owns hand-calculated fills, replay/backtest parity and mode isolation. VTRADE-008 owns immutable take, decline and manually marked evidence and restart reconciliation. VTRADE-009 owns chart-linked paper and replay UI through scoped VICT commands. VTRADE-010 independently tries to falsify the exact integrated candidate, including restart, duplicate protection and both directions of cross-mode refusal. Integrate and push to scoped Trading GitHub branches. G5 starts after the G4 verdict and its own handoff.
 
+**Current execution limit:** the owner directed completion through VTRADE-008 only. Submit the engine and evidence deliveries, then hold VTRADE-009 pending further direction.
+
 ## VTRADE-001 · G3-R handoff, 10 December 2026
 
 The owner selected `apps/trading` in this repository and authorized qualifying VICT Foundry `55d64f119dfd694bbd4c5031fc4a97862c7e5c8b` for G3-R. The starting Trading revision is `02cd34d9ae6c2d65351e9bd525feb7d0fc67de68` on `main`. Rolladice VTRADE standard revision 1 applies. Qualification requires installed artifacts, supported public actions and catalog identity.
