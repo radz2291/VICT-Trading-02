@@ -1,0 +1,9 @@
+{
+  "staleAcrossModes": 2,
+  "swappedLedgersRejected": 2,
+  "writeInterruptionsInjected": 1,
+  "unauthorizedRecoveryPreservedBytes": true,
+  "sameIdRecoveredOnce": true,
+  "nextClosedAfterGap": 1767573900,
+  "paperByteIdentity": true
+}
