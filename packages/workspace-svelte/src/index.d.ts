@@ -73,3 +73,30 @@ export declare function drawingButton(
   input?: Record<string, UiExpression>,
   disabled?: UiExpression
 ): UiNode;
+export {createWorkspaceController} from './workspace-controller.js';
+export {createScriptController} from './script-controller.js';
+export type * from './workspace-controller.js';
+export type * from './script-controller.js';
+import type {WorkspaceOptions,WorkspaceInstrument} from './workspace-controller.js';
+import type {UiDocument} from '@victframework/ui';
+import type {ApplicationPlan} from '@victframework/application';
+export interface TradingWorkspaceConfig extends WorkspaceOptions {
+  instruments:(WorkspaceInstrument & {name?:string})[];
+  title?:string;
+  sourceLabel?:string;
+  layout?:'side'|'below';
+  theme?:'light'|'dark';
+  permissions?:string[];
+  fill?:import('@vict-trading/trading-kit').FillAssumptions;
+  configureDocuments?:(documents:UiDocument[])=>UiDocument[]|void;
+  onActionResult?:(id:string,result:{ok:boolean;code?:string;message?:string})=>void;
+}
+export declare const TradingWorkspace:Component<{config:TradingWorkspaceConfig}>;
+export declare const workspacePermissions:string[];
+export declare function workspaceDocuments():UiDocument[];
+export declare function compileWorkspace(documents?:UiDocument[]):ApplicationPlan;
+export declare function createWorkspaceDispatch(options:{
+  plan:ApplicationPlan; permissions?:string[];
+  handlers:Record<string,(input:string)=>{ok:boolean}|Promise<{ok:boolean}>>;
+  onResult?:(id:string,result:{ok:boolean;code?:string;message?:string})=>void;
+}):{dispose():void;execute(id:string,input:unknown):Promise<{ok:boolean;code?:string;message?:string}>};
