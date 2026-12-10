@@ -1,0 +1,9 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "steps": [
+    "Saved RSI plot redraws after reload",
+    "Signal-only run places a candle marker and displays per-bar equity and an unfilled order",
+    "Saved markers recover on the matching chart and stay out of another timeframe or earlier replay"
+  ],
+  "errors": []
+}

@@ -1,5 +1,9 @@
 # Current state and decision register
 
+## G4 app coverage repair, 10 December 2026
+
+The repaired app at `14ee7638c59199fe3e8ef88cc8a3d856e04879a8` installs Chart Workspace 0.2.1, Trading Kit 0.4.1 and Workspace Svelte 0.3.1. It exposes candle-based replay, durable replay drawing edits, chart view settings and links, restorable script output and reusable simulated sessions and rules. The packed app passed the builder and steward checks. [Coverage and test receipts](evidence/G4/coverage-repair/README.md). VTRADE-009 remains in owner review. The independent G4 check uses this repaired candidate.
+
 ## G4 simulation UI candidate, 10 December 2026
 
 The product simulation UI at `988661ccae2072968229b48cd6790d58714a7c49` composes Trading Kit 0.4.0 with Workspace Svelte 0.3.0. The [VTRADE-009 builder walkthrough](evidence/G4/consumer/README.md) and [integration browser proof](evidence/G4/ui-integration/README.md) exercise simulated replay and paper, explicit admission and fill, costs and protection on chart, detector decline, a mechanical rule, interrupted write recovery and corrupted-account isolation. The existing 21-check G3-R browser suite passed on the same build. The assembled candidate is for VTRADE-009 review. VTRADE-010 owns the independent G4 verdict.

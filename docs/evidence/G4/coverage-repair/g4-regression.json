@@ -1,0 +1,38 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "steps": [
+    {
+      "check": "Detector decline, detector take, two price lines, next-candle entry and protective exit",
+      "start": 1767572100,
+      "opportunitySide": "buy",
+      "fillReasons": [
+        "stop-first",
+        "entry"
+      ]
+    },
+    {
+      "check": "Independent paper start and real QuickJS admission and next-candle fill",
+      "paperStart": 1770081300,
+      "paperClock": 1770082200
+    },
+    {
+      "check": "Invalid size preserves storage bytes; both accounts reopen at exact restored clocks",
+      "replayClock": 1767574800,
+      "records": 4
+    },
+    {
+      "check": "Keyboard candle advance and fitted page",
+      "width": 768,
+      "clock": 1770083100
+    },
+    {
+      "check": "Keyboard candle advance and fitted page",
+      "width": 375,
+      "clock": 1770084000
+    },
+    {
+      "check": "Corrupt paper seed refused and preserved; healthy replay immediately reopened"
+    }
+  ],
+  "pageErrors": []
+}

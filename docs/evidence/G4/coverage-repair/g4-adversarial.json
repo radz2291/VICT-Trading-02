@@ -1,0 +1,16 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "declinedWithoutOrder": true,
+  "invalidInputPreservedState": true,
+  "queuedThenFilled": true,
+  "displayedProtectionAndFill": true,
+  "chartCutoffMatchedCommittedClock": true,
+  "durableMechanicalOrder": true,
+  "interruptedFillRecoveredOnce": true,
+  "recoveryClearedPriorWarning": true,
+  "distinctClocksAndAccounts": true,
+  "replayAndPaperBytesPreservedOnReload": true,
+  "corruptPaperAllowsDirectReplayRecovery": true,
+  "keyboardAt375": true,
+  "pageErrors": []
+}

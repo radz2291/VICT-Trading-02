@@ -1,0 +1,13 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "steps": [
+    "Panned chart viewport restored after reload",
+    "Viewport isolated by timeframe",
+    "Chart link restores exact chart range in a clean browser profile",
+    "Two workspace mounts keep drawings and settings independent",
+    "Clicking a candle selects replay at its close without creating a drawing",
+    "Replay drawing edits and undo/redo survive reload and stay out of current market",
+    "Date and time selects start replay at narrow width with no timestamp typing"
+  ],
+  "errors": []
+}
