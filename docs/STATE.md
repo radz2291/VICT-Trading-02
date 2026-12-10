@@ -2,6 +2,8 @@
 
 ## G3-R qualification, 10 December 2026
 
+VTRADE-002 was accepted. The VTRADE-003 chart packages and VTRADE-004 market-time/script package were integrated at `8d577b9818a9750067b2e645ef17b391c0fe85c4`. All three packages installed together in an external consumer and the kit-fed two-chart browser proof passed. [Integration receipt and exact package lock](evidence/G3-R/package-integration/README.md). The legacy host is pinned to the prior archives and repeated all 16 walkthrough checks with byte-identical results. [Legacy browser proof](evidence/G3-R/legacy-browser/README.md). Product assembly (VTRADE-005) and independent G3-R verification (VTRADE-006) remain open.
+
 The selected Foundry baseline is qualified for the first slice. Eight packed artifacts passed clean install and repack checks. The stock catalog exposed 80 components. A stock button dispatched one accepted and one refused mutation in Chrome. [Qualification, package pins, lock and receipts](evidence/G3-R/foundry/README.md). [Existing trading exports and market-time evidence](evidence/G3-R/baseline-2026-12-10/README.md).
 
 The owner selected `apps/trading` and VICT Foundry source `55d64f119dfd694bbd4c5031fc4a97862c7e5c8b` for qualification. The Trading checkout and remote main matched `02cd34d9ae6c2d65351e9bd525feb7d0fc67de68`. The steward reran the ownership audit with the original 2,023 generated bars. The hourly host/kit counts were 506/505 and the four-hour counts were 127/124. VTRADE-002 owns baseline evidence. G3-R implementation and independent verification are pending. See the [current handoff](HANDOFF.md).

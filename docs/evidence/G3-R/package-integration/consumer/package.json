@@ -1,0 +1,28 @@
+{
+  "name": "vtrade-foundry-qualification",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@vict-trading/chart-workspace": "file:vendor/vict-trading-chart-workspace-0.2.0.tgz",
+    "@vict-trading/trading-kit": "file:vendor/vict-trading-trading-kit-0.3.0.tgz",
+    "@vict-trading/workspace-svelte": "file:vendor/vict-trading-workspace-svelte-0.1.0.tgz",
+    "@victframework/application": "file:vendor/victframework-application-0.4.0-rc.1.tgz",
+    "@victframework/contracts": "file:vendor/victframework-contracts-0.4.0-rc.1.tgz",
+    "@victframework/kernel": "file:vendor/victframework-kernel-0.4.0-rc.1.tgz",
+    "@victframework/runtime": "file:vendor/victframework-runtime-0.4.0-rc.1.tgz",
+    "@victframework/scaffolder": "file:vendor/victframework-scaffolder-0.4.0-rc.1.tgz",
+    "@victframework/sdk": "file:vendor/victframework-sdk-0.4.0-rc.1.tgz",
+    "@victframework/ui": "file:vendor/victframework-ui-0.4.0-rc.1.tgz",
+    "@victframework/ui-svelte": "file:vendor/victframework-ui-svelte-0.4.0-rc.1.tgz",
+    "svelte": "5.57.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "5.1.1",
+    "puppeteer-core": "24.43.1",
+    "vite": "6.4.3"
+  }
+}
