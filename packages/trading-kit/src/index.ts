@@ -16,6 +16,10 @@
 export { createReplayClock } from './clock.js';
 export type { ReplayClock, ReplayClockConfig, ClockSnapshot } from './clock.js';
 export { createDataSession } from './data.js';
+export { readMarketFrame } from './market-frame.js';
+export { createScriptWorkspace } from './script-workspace.js';
+export { BUILTIN_INDICATORS } from './indicators.js';
+export type { DraftRunConfig, ScriptDraft, ScriptRecordPort, StoredScriptRun } from './script-workspace.js';
 export type { BarsResult, DataSession, DataSessionConfig } from './data.js';
 export { ReplaySession } from './session.js';
 export type { MutationOutcome, ReplaySessionDeps } from './session.js';

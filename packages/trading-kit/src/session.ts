@@ -87,6 +87,7 @@ export class ReplaySession {
 	private queue: Promise<void> = Promise.resolve();
 	private readonly clock: ReplayClock;
 	private readonly persistence: SessionPersistence;
+	private readonly symbol: string;
 	private readonly onEvent?: (event: SessionEvent) => void;
 	private readonly genId: () => string;
 
@@ -107,6 +108,7 @@ export class ReplaySession {
 	constructor(deps: ReplaySessionDeps, opts: ReplaySessionOptions = {}) {
 		this.clock = deps.clock;
 		this.persistence = deps.persistence;
+		this.symbol = opts.symbol ?? '';
 		this.onEvent = opts.onEvent;
 		this.genId = opts.genId ?? (() => 'rlvl-' + Math.random().toString(36).slice(2, 10));
 	}
@@ -119,11 +121,14 @@ export class ReplaySession {
 	 * persistence write is refused with READ_NOT_ACKNOWLEDGED.
 	 */
 	acknowledgeState(record: SessionRecord | null): void {
+		if (this.symbol && record?.symbol && record.symbol !== this.symbol) {
+			throw new Error('Replay session belongs to a different symbol');
+		}
 		this.lastRead = record;
 		this.readAcknowledged = true;
 		if (record && record.version === 1 && !record.returnedToCurrent) {
 			// adopt persisted stamped drawings + transport state into live state
-			this.levels = record.levels ?? [];
+			this.levels = (record.levels ?? []).map(level => ({ ...level }));
 			this.stepCounter = record.stepIndex ?? 0;
 			this.playing = false; // never auto-play on restore; explicit only
 		}
@@ -153,6 +158,9 @@ export class ReplaySession {
 	private reverify(): { outcome: MutationOutcome | null; record: SessionRecord | null } {
 		try {
 			const record = this.persistence.read();
+			if (this.symbol && record?.symbol && record.symbol !== this.symbol) {
+				return { outcome: { ok: false, code: 'SYMBOL_MISMATCH', message: 'Stored replay belongs to another symbol' }, record: null };
+			}
 			this.lastRead = record;
 			return { outcome: null, record };
 		} catch {
@@ -206,7 +214,7 @@ export class ReplaySession {
 	private recordFromLive(): SessionRecord {
 		return {
 			version: 1,
-			symbol: '',
+			symbol: this.symbol,
 			instant: this.clock.now(),
 			stepIndex: this.stepCounter,
 			playing: this.playing,
@@ -393,6 +401,9 @@ export class ReplaySession {
 			return { ok: false, code: 'READ_FAILED', message: e instanceof Error ? e.message : 'read failed' };
 		}
 		if (!record) return { ok: false, code: 'NO_SESSION', message: 'no persisted session to restore' };
+		if (this.symbol && record.symbol && this.symbol !== record.symbol) {
+			return { ok: false, code: 'SYMBOL_MISMATCH', message: 'Stored replay belongs to another symbol' };
+		}
 		if (record.returnedToCurrent) {
 			return { ok: false, code: 'SESSION_ENDED', message: 'the persisted session already returned to current' };
 		}
@@ -432,6 +443,9 @@ export class ReplaySession {
 		if (gated) return gated;
 		const rv = this.reverify();
 		if (rv.outcome) return rv.outcome;
+		if (rv.record && !this.persistence.remove) {
+			return { ok: false, code: 'WRITE_REFUSED', message: 'Persistence port cannot remove the stored session' };
+		}
 		if (this.persistence.remove) {
 			try {
 				await this.persistence.remove();
@@ -492,7 +506,7 @@ export class ReplaySession {
 		if (!Number.isFinite(price)) return { ok: false, code: 'INVALID_INPUT', message: 'price must be finite' };
 		const level: ReplayLevel = {
 			id: this.genId(),
-			symbol: '',
+			symbol: this.symbol,
 			price,
 			note,
 			creationInstant: this.clock.now(),

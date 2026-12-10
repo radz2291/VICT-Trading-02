@@ -22,6 +22,7 @@
  * sell fill = open − spread/2 − slippage; flat commission per fill.
  */
 import { createDataSession, type DataSession } from './data.js';
+import { readMarketFrame } from './market-frame.js';
 import { createReplayClock, type ReplayClock } from './clock.js';
 import { dataRevision, runIdentity, type RunIdentity } from './identity.js';
 import { DEFAULT_RUNTIME_LIMITS, DRIVER_SOURCE, deriveGuestSeed, type RuntimeLimits, type ScriptRuntime } from './script.js';
@@ -117,7 +118,7 @@ export async function runBacktest(config: BacktestConfig): Promise<BacktestResul
 	const engine = config.engine ?? { kind: RUNNER_KIND, version: RUNNER_VERSION };
 	const runtime = { kind: config.runtime.kind, version: config.runtime.version };
 	const dRev = await dataRevision(config.sourceBars);
-	const identity = await runIdentity({
+	const identityInput = {
 		scriptSource: config.scriptSource,
 		dataRev: dRev,
 		symbol: config.symbol,
@@ -128,7 +129,15 @@ export async function runBacktest(config: BacktestConfig): Promise<BacktestResul
 		engine,
 		runtime,
 		clockPolicy: 'bar-close-driven'
-	});
+	};
+	let identity = await runIdentity(identityInput);
+	// Older results are immutable. Only runs that use a corrected path acquire a
+	// distinct identity, including when only their query or gap evidence changes.
+	async function qualifyCutoffIdentity() {
+		const qualifiedEngine = { ...engine, version: engine.version + '+closed-cutoff.1' };
+		identity = await runIdentity({ ...identityInput, engine: qualifiedEngine });
+		assumptions.engine = qualifiedEngine;
+	}
 
 	const assumptions: BacktestAssumptions = {
 		symbol: config.symbol,
@@ -182,19 +191,17 @@ export async function runBacktest(config: BacktestConfig): Promise<BacktestResul
 	}
 
 	// ---- run bars (complete buckets only, R2 — never bridged) ---------------
-	const setupClock: ReplayClock = createReplayClock({ horizon: config.toTime, start: Math.min(config.fromTime, config.toTime) });
-	const setupSession: DataSession = createDataSession({
-		clock: setupClock,
+	const frame = readMarketFrame({
+		asOf: config.toTime,
+		granularity: config.timeframe,
 		source: { bars: config.sourceBars },
 		rules: { symbol: config.symbol, baseTimeframe: config.baseTimeframe }
 	});
-	setupClock.setFrame(config.toTime);
-	const runBars = setupSession
-		.bars({ granularity: config.timeframe, until: config.toTime })
-		.bars.filter((b) => b.time >= config.fromTime);
+	const runBars = frame.bars.filter((b) => b.time >= config.fromTime);
 	assumptions.barsInRun = runBars.length;
 	if (runBars.length === 0) {
-		return fail('RANGE_EMPTY', 'no complete bars in range (R2: missing intervals are never bridged)');
+		if (frame.missing.length) await qualifyCutoffIdentity();
+		return { ...fail('RANGE_EMPTY', 'no complete bars in range (R2: missing intervals are never bridged)'), unavailable: frame.missing };
 	}
 	if (runBars.length > MAX_RUN_BARS) {
 		return fail('RUN_RANGE_TOO_LARGE', `range spans ${runBars.length} bars; the bounded backtest cap is ${MAX_RUN_BARS}`);
@@ -205,9 +212,9 @@ export async function runBacktest(config: BacktestConfig): Promise<BacktestResul
 	let position = 0;
 	let avgPrice = 0;
 	let pending: PendingOrder | null = null;
-	let fillSeq = 0;
+	let historicalCutoff = false;
 	let currentIndex = -1;
-	const trades: SimulatedFill[] = [];
+	const trades: Omit<SimulatedFill, 'id' | 'runId'>[] = [];
 	const unfilled: UnfilledOrder[] = [];
 	const equity: number[] = new Array(runBars.length).fill(0);
 	let peakEquity = config.fill.startingCash;
@@ -255,10 +262,7 @@ export async function runBacktest(config: BacktestConfig): Promise<BacktestResul
 		} else {
 			avgPrice = (avgPrice * Math.abs(prevPosition) + fillPrice * o.size) / (Math.abs(prevPosition) + o.size);
 		}
-		fillSeq += 1;
 		trades.push({
-			id: `${identity.id.slice(0, 12)}-fill-${String(fillSeq).padStart(4, '0')}`,
-			runId: identity.id,
 			side: o.side,
 			size: o.size,
 			signalBarTime: o.signalBarTime,
@@ -291,6 +295,7 @@ export async function runBacktest(config: BacktestConfig): Promise<BacktestResul
 				const req = JSON.parse(argsJson) as { until: number | null; granularity: string };
 				const granularity = (req.granularity && req.granularity.length ? req.granularity : config.timeframe) as Granularity;
 				const until = req.until === null || req.until === undefined ? null : Number(req.until);
+				if (until !== null && until < runClock.now()) historicalCutoff = true;
 				const res = ds.bars({ until, granularity });
 				return JSON.stringify({
 					bars: res.bars,
@@ -410,6 +415,11 @@ export async function runBacktest(config: BacktestConfig): Promise<BacktestResul
 		}
 	});
 
+	const gapEvidenceChanged = sand.status === 'completed'
+		&& JSON.stringify(ds.availabilityAt(config.toTime)) !== JSON.stringify(frame.missing);
+	if (historicalCutoff || gapEvidenceChanged) {
+		await qualifyCutoffIdentity();
+	}
 	if (sand.status !== 'completed') {
 		return {
 			...base(),
@@ -419,12 +429,15 @@ export async function runBacktest(config: BacktestConfig): Promise<BacktestResul
 	}
 
 	const records = ds.queryRecords();
-	const unavailable = ds.availabilityAt(config.toTime);
 	const finalEquity = equity.length > 0 ? equity[equity.length - 1] : config.fill.startingCash;
 	return {
 		...base(),
 		status: 'succeeded',
-		trades,
+		trades: trades.map((fill, i) => ({
+			id: `${identity.id.slice(0, 12)}-fill-${String(i + 1).padStart(4, '0')}`,
+			runId: identity.id,
+			...fill
+		})),
 		unfilledOrders: unfilled,
 		plots,
 		signals,
@@ -436,7 +449,7 @@ export async function runBacktest(config: BacktestConfig): Promise<BacktestResul
 			maxDrawdown: maxDd,
 			maxDrawdownPct: maxDdPct
 		},
-		unavailable,
+		unavailable: frame.missing,
 		barTimes: runBars.map((b) => b.time),
 		queryRecordCount: records.length,
 		cappedQueryCount: records.filter((r) => r.capped).length

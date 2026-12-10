@@ -170,6 +170,8 @@ export interface SessionEvent {
 }
 
 export interface ReplaySessionOptions {
+	/** Bind new records to this instrument. Legacy untagged records need a per-instrument port. */
+	symbol?: string;
 	onEvent?: (event: SessionEvent) => void;
 	/** id generator for replay-stamped levels; injectable for tests */
 	genId?: () => string;

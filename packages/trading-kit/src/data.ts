@@ -61,6 +61,14 @@ export interface DataSession {
 	rules(): InstrumentRules;
 }
 
+export function assertGranularity(base: Granularity, requested: Granularity): void {
+	if (!Object.hasOwn(TF_SECONDS, base)) throw new Error('unknown base timeframe');
+	if (!Object.hasOwn(TF_SECONDS, requested)) throw new Error(`unknown granularity: ${String(requested)}`);
+	if (TF_SECONDS[requested] % TF_SECONDS[base] !== 0) {
+		throw new Error(`granularity ${requested} is not a whole multiple of base ${base}`);
+	}
+}
+
 export function createDataSession(config: DataSessionConfig): DataSession {
 	const { clock, rules } = config;
 	const base = config.source.bars;
@@ -72,16 +80,10 @@ export function createDataSession(config: DataSessionConfig): DataSession {
 			throw new Error('createDataSession: source.bars must be strictly ascending by time');
 		}
 	}
+	assertGranularity(rules.baseTimeframe, rules.baseTimeframe);
 	const baseSeconds = TF_SECONDS[rules.baseTimeframe];
 	const queries: QueryRecord[] = [];
 	let seq = 0;
-
-	function assertGranularity(g: Granularity): void {
-		if (!(g in TF_SECONDS)) throw new Error(`unknown granularity: ${String(g)}`);
-		if (TF_SECONDS[g] < baseSeconds || TF_SECONDS[g] % baseSeconds !== 0) {
-			throw new Error(`granularity ${g} is not a whole multiple of base ${rules.baseTimeframe}`);
-		}
-	}
 
 	// ---- R2 availability ---------------------------------------------------
 	// A base bar is available at t iff close ≤ t (close = time + barSeconds).
@@ -100,9 +102,8 @@ export function createDataSession(config: DataSessionConfig): DataSession {
 	// data the caller can see is absent — it is NOT fabricated from partials.
 	function aggregate(available: Bar[], g: Granularity): Bar[] {
 		const factor = TF_SECONDS[g] / baseSeconds;
-		if (factor === 1) return available;
+		if (factor === 1) return available.map((bar) => ({ ...bar }));
 		const bucketSeconds = TF_SECONDS[g];
-		const sourceSlot = new Set(base.map((b) => b.time));
 		const availableSlot = new Map<number, Bar>(available.map((b) => [b.time, b]));
 		const out: Bar[] = [];
 		const seenBucket = new Set<number>();
@@ -121,7 +122,7 @@ export function createDataSession(config: DataSessionConfig): DataSession {
 			const group: Bar[] = [];
 			for (let k = 0; k < factor; k++) {
 				const slot = bucketStart + k * baseSeconds;
-				if (!sourceSlot.has(slot) || !availableSlot.has(slot)) {
+				if (!availableSlot.has(slot)) {
 					complete = false;
 					break;
 				}
@@ -143,7 +144,7 @@ export function createDataSession(config: DataSessionConfig): DataSession {
 
 	return {
 		bars({ until = null, granularity = rules.baseTimeframe }) {
-			assertGranularity(granularity);
+			assertGranularity(rules.baseTimeframe, granularity);
 			seq += 1;
 			const now = clock.now(); // hard-capped at horizon by the clock itself
 			const requestedUntil = until;
