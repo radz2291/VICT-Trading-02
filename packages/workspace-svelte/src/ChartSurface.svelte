@@ -1,5 +1,5 @@
 <script>
-  import { getContext } from 'svelte';
+  import { getContext, untrack } from 'svelte';
   import {
     createChart,
     defaultChartPresentation,
@@ -17,6 +17,10 @@
     const view = getView?.();
     if (!view) throw Error('Mount ChartScope around the trading document');
     const container = plot;
+    return untrack(() => mountChart(container, view));
+  });
+
+  function mountChart(container, view) {
     let current,
       layers = [];
     const emit = (fields) => {
@@ -96,8 +100,8 @@
     const unsubscribe = view.subscribe((frame) => {
       const previous = current;
       current = frame;
-      market = frame.symbol + ' · ' + frame.timeframe;
-      if (!frame.bars.length) market += ' · No bars available';
+      market = frame.symbol + ' · ' + frame.timeframe +
+        (frame.bars.length ? '' : ' · No bars available');
       const changed = !sameChartContext(previous, frame);
       if (previous?.bars !== frame.bars || changed) {
         readout = '';
@@ -105,6 +109,11 @@
           frame.bars,
           previous?.symbol === frame.symbol ? 'preserve' : 'fit'
         );
+        if(frame.bars.length>1 && (!previous?.bars.length || previous.symbol!==frame.symbol)){
+          const desiredPixels=parseFloat(getComputedStyle(container).getPropertyValue('--trading-candle-width'))||8;
+          const count=Math.max(2,Math.floor(container.clientWidth/Math.max(1,desiredPixels)));
+          if(frame.bars.length>count) controller.setVisibleRange({from:frame.bars.at(-count).time,to:frame.bars.at(-1).time});
+        }
       }
       if (!previous || previous.presentation !== frame.presentation)
         applyTheme();
@@ -145,7 +154,7 @@
       scheme.removeEventListener('change', applyTheme);
       controller.destroy();
     };
-  });
+  }
 </script>
 
 <section
