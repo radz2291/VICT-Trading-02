@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "W1 keyboard timeframes, real crosshair UTC/precision, pointer drawing, note, reload bytes",
+    "Keyboard market selector and second instrument five-place formatting",
+    "W3 explicit historical start, keyboard timeframe and step, exact restore on reload",
+    "W2/W5 keyboard indicator selection, draft Escape-save, reopen and bounded run",
+    "Script plot added canvas subpane; replay removed the plot and hid the current run",
+    "768 px chart visible before script controls",
+    "375 px chart visible before script controls"
+  ],
+  "errors": []
+}
