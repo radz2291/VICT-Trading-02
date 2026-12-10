@@ -3,7 +3,8 @@
   import { instruments } from './instruments.js';
 
   let firstMounted = $state(true);
-  let refuseWrites = $state(false);
+  let denyFirst = $state(false);
+  let refuseWrites = false;
   const storage = {
     getItem(key) { return localStorage.getItem(key); },
     setItem(key, value) {
@@ -37,10 +38,18 @@
   <button onclick={() => (firstMounted = !firstMounted)}>
     {firstMounted ? 'Unmount first workspace' : 'Remount first workspace'}
   </button>
-  <label><input type="checkbox" bind:checked={refuseWrites} /> Refuse first workspace writes</label>
+  {#if !firstMounted}
+    <label><input type="checkbox" bind:checked={denyFirst} /> Deny first workspace actions</label>
+  {/if}
+  <label>
+    <input type="checkbox" onchange={(event) => { refuseWrites = event.currentTarget.checked; }} />
+    Refuse first workspace writes
+  </label>
 </nav>
 {#if firstMounted}
-  <section aria-label="First fixture" id="first"><TradingWorkspace config={copper} /></section>
+  <section aria-label="First fixture" id="first">
+    <TradingWorkspace config={denyFirst ? { ...copper, permissions: [] } : copper} />
+  </section>
 {/if}
 <section aria-label="Second fixture" id="second"><TradingWorkspace config={silver} /></section>
 
