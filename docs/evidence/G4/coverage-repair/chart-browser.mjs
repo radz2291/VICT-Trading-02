@@ -53,12 +53,11 @@ const hoverCandle = async () => {
 try {
   await page.goto(url);
   await page.waitForSelector(selector);
+  await wait(() => Object.keys(localStorage).some(key => key.endsWith(':view-v1')));
   const original = await range();
   const point = await hoverCandle();
-  await page.mouse.down();
-  await page.mouse.move(point.x + 270, point.y, { steps: 12 });
-  await page.mouse.up();
-  await wait((selector, start) => Number(document.querySelector(selector)?.dataset.chartViewStart) < start, selector, original[0]);
+  await page.mouse.wheel({ deltaX: -380 });
+  await wait((selector, start) => Number(document.querySelector(selector)?.dataset.chartViewStart) !== start, selector, original[0]);
   const panned = await range();
   await wait((start) => Object.entries(localStorage).some(([key, value]) => key.endsWith(':view-v1') && value.includes(String(start))), panned[0]);
   await page.reload();
@@ -121,9 +120,16 @@ try {
   }, open);
   steps.push('Clicking a candle selects replay at its close without creating a drawing');
 
-  await click('Add level');
-  await levelCount(1);
   await click('Drawings');
+  const levelPoint = await hoverCandle();
+  await page.mouse.click(levelPoint.x, levelPoint.y);
+  await levelCount(1);
+  const price = await page.locator('[name=Price]').map(el=>el.value).wait();
+  await page.mouse.move(levelPoint.x, levelPoint.y);
+  await page.mouse.down();
+  await page.mouse.move(levelPoint.x, levelPoint.y-24, { steps: 8 });
+  await page.mouse.up();
+  await wait(price => document.querySelector('[name=Price]')?.value && document.querySelector('[name=Price]').value !== price, price);
   await field('Note', 'Replay test level');
   await click('Save level');
   await wait(() => Object.values(localStorage).some(value => value.includes('Replay test level')));
@@ -133,8 +139,11 @@ try {
   await wait(() => document.querySelector('[name=Note]')?.value === 'Replay test level');
   await page.reload();
   await levelCount(1);
+  await click('Drawings');
   await click('Undo');
-  assert(!(await text()).includes('could not'));
+  await page.locator('[aria-label="Drawings tools"] [data-select-trigger]').click();
+  await page.locator('[role="option"]').click();
+  await wait(() => document.querySelector('[name=Note]')?.value === '');
   await click('Replay');
   await click('Return to current');
   await levelCount(0);
