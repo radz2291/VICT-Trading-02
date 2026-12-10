@@ -1,4 +1,5 @@
 import type { ScriptRecordPort } from './script-workspace.js';
+import { validDrawingHistory } from './replay-drawings.js';
 import type { SessionPersistence, SessionRecord } from './types.js';
 
 interface KeyValueStorage {
@@ -48,6 +49,7 @@ export function createStorageReplayPort(
 				typeof record.playing !== 'boolean' ||
 				typeof record.returnedToCurrent !== 'boolean' ||
 				!Array.isArray(record.levels) ||
+				!validDrawingHistory(record) ||
 				!record.levels.every(
 					(level) =>
 						level &&

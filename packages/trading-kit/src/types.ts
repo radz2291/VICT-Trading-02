@@ -142,6 +142,8 @@ export interface SessionRecord {
 	playing: boolean;
 	/** replay-stamped drawings created during this session */
 	levels: ReplayLevel[];
+	/** Added when the consumer makes its first reversible drawing change. */
+	drawingHistory?: ReplayDrawingHistory;
 	/** true once returnToCurrent() was executed (session ended honestly) */
 	returnedToCurrent: boolean;
 }
@@ -158,9 +160,21 @@ export interface ReplayLevel {
 	creationStep: number;
 }
 
+export interface ReplayDrawingHistory {
+	/** Drawings recovered from a version-one record that predates edit history. */
+	base: ReplayLevel[];
+	/** Effective market instant and step belong to each change, including undo and redo. */
+	changes: ReplayDrawingChange[];
+}
+
+export type ReplayDrawingChange = { instant: number; step: number } & (
+	| { kind: 'set'; id: string; level: ReplayLevel | null }
+	| { kind: 'undo' | 'redo' }
+);
+
 /** Evidence event emitted on every session transition. */
 export interface SessionEvent {
-	type: 'start' | 'step' | 'play' | 'pause' | 'restore' | 'reset' | 'returnToCurrent' | 'level-created' | 'level-removed';
+	type: 'start' | 'step' | 'play' | 'pause' | 'restore' | 'reset' | 'returnToCurrent' | 'level-created' | 'level-removed' | 'level-edited' | 'level-undo' | 'level-redo';
 	/** event sequence number */
 	seq: number;
 	/** clock instant after the transition */

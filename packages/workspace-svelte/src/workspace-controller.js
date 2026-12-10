@@ -4,7 +4,6 @@ import {
   readMarketFrame,
   ReplaySession,
   TF_SECONDS,
-  visibilityAt,
 } from '@vict-trading/trading-kit';
 import {
   createStorageRecordPort,
@@ -75,7 +74,8 @@ export function createWorkspaceController({
     timer,
     queue = Promise.resolve(),
     overlays = [];
-  let state, frame, marketResult, marketKey;
+  let state, frame, marketResult, marketKey, replayDrawings;
+  let completedOpens = new Set();
   const listeners = new Set();
   const instrument = () => markets.get(saved.symbol);
   const baseTimeframe = (item = instrument()) => item.baseTimeframe ?? '15m';
@@ -245,19 +245,11 @@ export function createWorkspaceController({
           granularity: saved.timeframe,
         });
         marketKey = key;
+        completedOpens = new Set(marketResult.bars.map((bar) => bar.time));
       }
       const inReplay = mode === 'replay';
-      const levels = inReplay
-        ? replay.session
-            .levelsAll()
-            .filter(
-              (level) =>
-                visibilityAt(
-                  { ...level, provenance: 'replay-stamped' },
-                  { mode, currentStep: replay.session.currentStep(), now: asOf }
-                ).visible
-            )
-        : drawings.levels();
+      replayDrawings = inReplay ? replay.session.drawingsAt() : null;
+      const levels = inReplay ? replayDrawings.levels : drawings.levels();
       const id = inReplay ? replaySelection : drawings.selectedId;
       frame = {
         symbol: item.symbol,
@@ -295,8 +287,12 @@ export function createWorkspaceController({
       selectedLevel:
         frame.levels.find((level) => level.id === frame.selectedId) ?? null,
       initialized: loaded,
-      canUndo: loaded && mode === 'current' && drawings.canUndo,
-      canRedo: loaded && mode === 'current' && drawings.canRedo,
+      canUndo:
+        loaded &&
+        (mode === 'current' ? drawings.canUndo : replayDrawings.canUndo),
+      canRedo:
+        loaded &&
+        (mode === 'current' ? drawings.canRedo : replayDrawings.canRedo),
       instant: loaded
         ? mode === 'replay'
           ? replay.clock.now()
@@ -408,19 +404,11 @@ export function createWorkspaceController({
         if (result.ok) replaySelection = result.id;
         return result;
       }
-      case 'select':
-        replaySelection = command.id;
-        return ok();
       case 'remove': {
         const result = await replay.session.removeLevel(command.id);
         if (result.ok && replaySelection === command.id) replaySelection = null;
         return result;
       }
-      default:
-        return refused(
-          'UNSUPPORTED_REPLAY_EDIT',
-          'Replay supports creating, selecting and removing stamped levels'
-        );
     }
   }
   function applyIntent(encoded) {
@@ -432,8 +420,8 @@ export function createWorkspaceController({
         replaySelection = id;
       },
       remove: (id) => replayDrawing({ kind: 'remove', id }),
-      move: () => replayDrawing({ kind: 'move' }),
-      edit: () => replayDrawing({ kind: 'edit' }),
+      move: (id, price) => replay.session.editLevel(id, price),
+      edit: (id, { price, note }) => replay.session.editLevel(id, price, note),
     };
     return applyDrawingIntent(bridge, frame, encoded);
   }
@@ -445,6 +433,30 @@ export function createWorkspaceController({
       kind,
       ...fields,
     });
+  }
+  async function startReplayAt(from) {
+    if (mode === 'replay')
+      return refused(
+        'ACTIVE_REPLAY',
+        'Return to current mode or reset the active replay first'
+      );
+    const item = instrument();
+    if (
+      !Number.isSafeInteger(from) ||
+      !item.bars.length ||
+      from < firstClose(item) ||
+      from > horizon(item)
+    )
+      return refused(
+        'OUT_OF_RANGE',
+        'Choose a candle within the available history'
+      );
+    const result = await replay.session.start(from);
+    if (result.ok) {
+      mode = 'replay';
+      replaySelection = null;
+    }
+    return result;
   }
   publish('loading');
   const ready = enqueue(initialize, false);
@@ -545,47 +557,34 @@ export function createWorkspaceController({
     },
     undo() {
       return enqueue(() =>
-        mode === 'current'
-          ? drawings.undo()
-          : refused(
-              'UNSUPPORTED_REPLAY_EDIT',
-              'Undo applies to current-mode drawings'
-            )
+        mode === 'current' ? drawings.undo() : replay.session.undoDrawing()
       );
     },
     redo() {
       return enqueue(() =>
-        mode === 'current'
-          ? drawings.redo()
-          : refused(
-              'UNSUPPORTED_REPLAY_EDIT',
-              'Redo applies to current-mode drawings'
-            )
+        mode === 'current' ? drawings.redo() : replay.session.redoDrawing()
       );
     },
     startReplay(instant) {
-      return enqueue(async () => {
-        if (mode === 'replay')
-          return refused(
-            'ACTIVE_REPLAY',
-            'Return to current mode or reset the active replay first'
-          );
-        const from = instant === undefined ? firstClose(instrument()) : instant;
+      return enqueue(() =>
+        startReplayAt(
+          instant === undefined ? firstClose(instrument()) : instant
+        )
+      );
+    },
+    startReplayFromCandle(openTime) {
+      const origin = frame;
+      return enqueue(() => {
         if (
-          !Number.isSafeInteger(from) ||
-          from < firstClose(instrument()) ||
-          from > horizon(instrument())
+          !sameChartContext(origin, frame) ||
+          !Number.isSafeInteger(openTime) ||
+          !completedOpens.has(openTime)
         )
           return refused(
-            'OUT_OF_RANGE',
-            'Select a historical instant within the source'
+            'CANDLE_UNAVAILABLE',
+            'Choose a completed candle on the current chart'
           );
-        const result = await replay.session.start(from);
-        if (result.ok) {
-          mode = 'replay';
-          replaySelection = null;
-        }
-        return result;
+        return startReplayAt(openTime + TF_SECONDS[frame.timeframe]);
       });
     },
     stepReplay() {

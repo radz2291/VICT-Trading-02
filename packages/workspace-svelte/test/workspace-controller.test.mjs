@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createWorkspaceController } from '../src/workspace-controller.js';
+import { createSimulationController } from '../src/simulation-controller.js';
+import { decisionEvidenceKey } from '@vict-trading/trading-kit/decision-evidence';
 
 const bars = Array.from({ length: 40 }, (_, i) => ({
   time: i * 900,
@@ -50,6 +52,7 @@ function setup() {
   };
   return {
     bytes,
+    storage,
     tasks,
     open: (namespace = 'test') =>
       createWorkspaceController({ instruments, storage, namespace, scheduler }),
@@ -215,4 +218,122 @@ test('ordered overlapping writes and timer disposal preserve frame and drawing o
   c.dispose();
   assert.equal(f.tasks.size, 0);
   assert.equal((await c.stepReplay()).code, 'DISPOSED');
+});
+
+test('candle start uses the selected aggregate close and preserves account records', async () => {
+  const f = setup(),
+    c = f.open();
+  const simulation = createSimulationController({
+    instrument: instruments[0],
+    storage: f.storage,
+    namespace: 'test',
+    replayStart: 900,
+    paperStart: 2700,
+    id: () => 'first-decision',
+  });
+  check(await simulation.ready);
+  check(await simulation.take({ side: 'buy', size: 1 }));
+  assert.equal(simulation.snapshot().decisions[0].kind, 'taken');
+  const ledger = decisionEvidenceKey('test', simulation.snapshot().state.scope);
+  const ledgerBytes = f.bytes.get(ledger);
+  assert.ok(ledgerBytes);
+  check(await c.ready);
+  const switching = c.setTimeframe('1h');
+  const staleClick = c.startReplayFromCandle(0);
+  check(await switching);
+  assert.equal((await staleClick).code, 'CANDLE_UNAVAILABLE');
+  const before = [...f.bytes];
+  for (const time of [null, NaN, '0', 900, 36000]) {
+    assert.equal(
+      (await c.startReplayFromCandle(time)).code,
+      'CANDLE_UNAVAILABLE'
+    );
+  }
+  assert.deepEqual([...f.bytes], before);
+  check(await c.startReplayFromCandle(3600));
+  assert.equal(c.snapshot().instant, 7200);
+  assert.deepEqual(
+    frameOf(c).bars.map((b) => b.time),
+    [0, 3600]
+  );
+  const activeBytes = [...f.bytes];
+  assert.equal((await c.startReplayFromCandle(0)).code, 'ACTIVE_REPLAY');
+  assert.deepEqual([...f.bytes], activeBytes);
+  assert.equal(f.bytes.get(ledger), ledgerBytes);
+  simulation.dispose();
+  c.dispose();
+});
+
+test('replay edits, chart moves, deleting and persistent undo/redo retain their own context', async () => {
+  const f = setup(),
+    c = f.open();
+  check(await c.ready);
+  check(await c.addLevel(22));
+  check(await c.startReplayFromCandle(900));
+  check(await c.addLevel(9));
+  const id = c.snapshot().selectedId;
+  check(await c.stepReplay());
+  check(await c.editLevel(10, 'observation'));
+  check(await c.draw(draftIntent(c, 'move', { id, price: 11 })));
+  assert.equal(c.snapshot().selectedLevel.note, 'observation');
+  check(await c.removeLevel());
+  f.writes(false);
+  assert.equal((await c.undo()).ok, false);
+  assert.deepEqual(c.snapshot().levels, []);
+  f.writes(true);
+  check(await c.undo());
+  assert.equal(c.snapshot().canRedo, true);
+  c.dispose();
+  const reopened = f.open();
+  check(await reopened.ready);
+  const restored = reopened.snapshot().levels[0];
+  assert.deepEqual(
+    [
+      restored.price,
+      restored.note,
+      restored.creationInstant,
+      restored.creationStep,
+    ],
+    [11, 'observation', 1800, 1]
+  );
+  check(await reopened.redo());
+  assert.deepEqual(reopened.snapshot().levels, []);
+  check(await reopened.undo());
+  check(await reopened.undo());
+  assert.equal(reopened.snapshot().levels[0].price, 10);
+  check(await reopened.returnToCurrent());
+  assert.deepEqual(
+    reopened.snapshot().levels.map((l) => l.price),
+    [22]
+  );
+  reopened.dispose();
+});
+
+test('a candle cannot be selected inside a gap or a partially formed aggregate', async () => {
+  const f = setup();
+  const c = createWorkspaceController({
+    storage: f.storage,
+    namespace: 'gap',
+    initialTimeframe: '1h',
+    instruments: [
+      {
+        ...instruments[0],
+        bars: bars.slice(0, 11).filter((b) => b.time !== 4500),
+      },
+    ],
+  });
+  check(await c.ready);
+  assert.deepEqual(
+    frameOf(c).bars.map((b) => b.time),
+    [0]
+  );
+  for (const openTime of [3600, 7200])
+    assert.equal(
+      (await c.startReplayFromCandle(openTime)).code,
+      'CANDLE_UNAVAILABLE'
+    );
+  assert.equal(f.bytes.size, 0);
+  check(await c.startReplayFromCandle(0));
+  assert.equal(c.snapshot().instant, 3600);
+  c.dispose();
 });

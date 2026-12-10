@@ -76,6 +76,8 @@ export interface WorkspaceController {
   undo(): Outcome;
   redo(): Outcome;
   startReplay(instant?: number): Outcome;
+  /** Start at the close of the chosen completed candle in the current chart frame. */
+  startReplayFromCandle(openTime: number): Outcome;
   stepReplay(): Outcome;
   playReplay(): Outcome;
   pauseReplay(): Outcome;

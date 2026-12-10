@@ -49,8 +49,11 @@
  * order); failed ops emit nothing. Emit reflects COMMITTED state only.
  * The kit never touches storage itself.
  */
+import { copyHistory, copySession, projection, validDrawingHistory } from './replay-drawings.js';
 import type { ClockSnapshot, ReplayClock } from './clock.js';
 import type {
+	ReplayDrawingChange,
+	ReplayDrawingHistory,
 	ReplayLevel,
 	ReplaySessionOptions,
 	SessionEvent,
@@ -73,6 +76,7 @@ export interface MutationOutcome {
 interface StateSnapshot {
 	clock: ClockSnapshot;
 	levels: ReplayLevel[];
+	history?: ReplayDrawingHistory;
 	playing: boolean;
 	returnedToCurrent: boolean;
 	stepCounter: number;
@@ -93,6 +97,7 @@ export class ReplaySession {
 
 	private readAcknowledged = false;
 	private levels: ReplayLevel[] = [];
+	private history?: ReplayDrawingHistory;
 	private playing = false;
 	private returnedToCurrent = false;
 	private eventSeq = 0;
@@ -121,6 +126,7 @@ export class ReplaySession {
 	 * persistence write is refused with READ_NOT_ACKNOWLEDGED.
 	 */
 	acknowledgeState(record: SessionRecord | null): void {
+		if (record && !validDrawingHistory(record)) throw Error('Invalid saved replay drawing history');
 		if (this.symbol && record?.symbol && record.symbol !== this.symbol) {
 			throw new Error('Replay session belongs to a different symbol');
 		}
@@ -129,6 +135,7 @@ export class ReplaySession {
 		if (record && record.version === 1 && !record.returnedToCurrent) {
 			// adopt persisted stamped drawings + transport state into live state
 			this.levels = (record.levels ?? []).map(level => ({ ...level }));
+			this.history = copyHistory(record.drawingHistory);
 			this.stepCounter = record.stepIndex ?? 0;
 			this.playing = false; // never auto-play on restore; explicit only
 		}
@@ -158,6 +165,7 @@ export class ReplaySession {
 	private reverify(): { outcome: MutationOutcome | null; record: SessionRecord | null } {
 		try {
 			const record = this.persistence.read();
+			if (record && !validDrawingHistory(record)) throw Error('Invalid saved replay drawing history');
 			if (this.symbol && record?.symbol && record.symbol !== this.symbol) {
 				return { outcome: { ok: false, code: 'SYMBOL_MISMATCH', message: 'Stored replay belongs to another symbol' }, record: null };
 			}
@@ -181,6 +189,7 @@ export class ReplaySession {
 		return {
 			clock: this.clock.snapshot(),
 			levels: this.levels,
+			history: this.history,
 			playing: this.playing,
 			returnedToCurrent: this.returnedToCurrent,
 			stepCounter: this.stepCounter
@@ -190,6 +199,7 @@ export class ReplaySession {
 	private restoreState(snap: StateSnapshot): void {
 		this.clock.restoreSnapshot(snap.clock);
 		this.levels = snap.levels;
+		this.history = snap.history;
 		this.playing = snap.playing;
 		this.returnedToCurrent = snap.returnedToCurrent;
 		this.stepCounter = snap.stepCounter;
@@ -219,6 +229,7 @@ export class ReplaySession {
 			stepIndex: this.stepCounter,
 			playing: this.playing,
 			levels: this.levels.map((l) => ({ ...l })),
+			...(this.history && { drawingHistory: copyHistory(this.history) }),
 			returnedToCurrent: this.returnedToCurrent
 		};
 	}
@@ -315,6 +326,7 @@ export class ReplaySession {
 			() => {
 				this.clock.setFrame(fromInstant);
 				this.levels = [];
+				this.history = undefined;
 				this.stepCounter = 1; // start counts as the first frame
 				this.returnedToCurrent = false;
 			},
@@ -396,7 +408,9 @@ export class ReplaySession {
 		if (gated) return gated;
 		let record: SessionRecord | null;
 		try {
-			record = this.persistence.read(); // throws on failure — consumer decides
+			const saved = this.persistence.read();
+			if (saved && !validDrawingHistory(saved)) throw Error('Invalid saved replay drawing history');
+			record = saved && copySession(saved); // throws on failure — consumer decides
 		} catch (e) {
 			return { ok: false, code: 'READ_FAILED', message: e instanceof Error ? e.message : 'read failed' };
 		}
@@ -410,15 +424,14 @@ export class ReplaySession {
 		this.lastRead = record;
 		const snap = this.snapshotState();
 		// transactional write-commit: persist the restored record FIRST
-		const p = await this.persist(
-			{ ...record, levels: (record.levels ?? []).map((l) => ({ ...l })) }
-		);
+		const p = await this.persist(copySession(record));
 		if (!p.ok) {
 			this.restoreState(snap);
 			return p;
 		}
 		this.clock.setFrame(record.instant);
 		this.levels = (record.levels ?? []).map((l) => ({ ...l }));
+		this.history = copyHistory(record.drawingHistory);
 		this.stepCounter = record.stepIndex ?? this.stepCounter;
 		this.playing = false;
 		this.emit('restore', { restoredInstant: record.instant, restoredStepIndex: record.stepIndex });
@@ -458,6 +471,7 @@ export class ReplaySession {
 			}
 		}
 		this.levels = [];
+		this.history = undefined;
 		this.playing = false;
 		this.stepCounter = 0;
 		this.returnedToCurrent = false;
@@ -498,12 +512,24 @@ export class ReplaySession {
 		return this.enqueue(() => this.createLevelNow(price, note));
 	}
 
-	private async createLevelNow(price: number, note?: string): Promise<MutationOutcome & { id?: string }> {
+	private async createLevelNow(
+		price: number,
+		note?: string
+	): Promise<MutationOutcome & { id?: string }> {
 		const gated = this.gate();
 		if (gated) return gated;
 		const rv = this.reverify();
 		if (rv.outcome) return rv.outcome;
-		if (!Number.isFinite(price)) return { ok: false, code: 'INVALID_INPUT', message: 'price must be finite' };
+		if (
+			!Number.isFinite(price) ||
+			(note !== undefined && typeof note !== 'string')
+		) {
+			return {
+				ok: false,
+				code: 'INVALID_INPUT',
+				message: 'Expected a finite price and an optional text note'
+			};
+		}
 		const level: ReplayLevel = {
 			id: this.genId(),
 			symbol: this.symbol,
@@ -512,11 +538,26 @@ export class ReplaySession {
 			creationInstant: this.clock.now(),
 			creationStep: this.stepCounter
 		};
-		const outcome = await this.persistViaRecord(
-			() => {
-				this.levels = [...this.levels, level];
+		if (this.levels.some((l) => l.id === level.id))
+			return {
+				ok: false,
+				code: 'DUPLICATE_LEVEL',
+				message: 'Drawing ID already exists'
+			};
+		const outcome = await this.commitDrawing(
+			{
+				kind: 'set',
+				id: level.id,
+				level,
+				instant: level.creationInstant,
+				step: level.creationStep
 			},
-			() => this.emit('level-created', { id: level.id, creationInstant: level.creationInstant, creationStep: level.creationStep })
+			'level-created',
+			{
+				id: level.id,
+				creationInstant: level.creationInstant,
+				creationStep: level.creationStep
+			}
 		);
 		return outcome.ok ? { ok: true, id: level.id } : outcome;
 	}
@@ -534,15 +575,135 @@ export class ReplaySession {
 		if (gated) return gated;
 		const rv = this.reverify();
 		if (rv.outcome) return rv.outcome;
-		const before = this.levels.length;
-		const next = this.levels.filter((l) => l.id !== id);
-		if (next.length === before) return { ok: false, code: 'NOT_FOUND', message: 'no level ' + id };
+		if (!this.drawingsAt().levels.some((l) => l.id === id))
+			return {
+				ok: false,
+				code: 'NOT_FOUND',
+				message: 'no visible level ' + id
+			};
+		return this.commitDrawing(
+			{
+				kind: 'set',
+				id,
+				level: null,
+				instant: this.clock.now(),
+				step: this.stepCounter
+			},
+			'level-removed',
+			{ id }
+		);
+	}
+
+	/** Price-only moves preserve the original note. Edits retain the drawing's creation provenance. */
+	editLevel(
+		id: string,
+		price: number,
+		note?: string
+	): Promise<MutationOutcome> {
+		return this.enqueue(async () => {
+			const blocked = this.gate() ?? this.reverify().outcome;
+			if (blocked) return blocked;
+			if (
+				!Number.isFinite(price) ||
+				(note !== undefined && typeof note !== 'string')
+			)
+				return {
+					ok: false,
+					code: 'INVALID_INPUT',
+					message: 'Expected a finite price and an optional text note'
+				};
+			const old = this.drawingsAt().levels.find((l) => l.id === id);
+			if (!old)
+				return {
+					ok: false,
+					code: 'NOT_FOUND',
+					message: 'No visible drawing with this ID'
+				};
+			const level = { ...old, price, note: note ?? old.note };
+			if (level.price === old.price && level.note === old.note)
+				return { ok: true };
+			return this.commitDrawing(
+				{
+					kind: 'set',
+					id,
+					level,
+					instant: this.clock.now(),
+					step: this.stepCounter
+				},
+				'level-edited',
+				{ id }
+			);
+		});
+	}
+
+	undoDrawing(): Promise<MutationOutcome> {
+		return this.travelDrawingHistory('undo');
+	}
+	redoDrawing(): Promise<MutationOutcome> {
+		return this.travelDrawingHistory('redo');
+	}
+
+	private travelDrawingHistory(
+		kind: 'undo' | 'redo'
+	): Promise<MutationOutcome> {
+		return this.enqueue(async () => {
+			const blocked = this.gate() ?? this.reverify().outcome;
+			if (blocked) return blocked;
+			const view = this.drawingsAt();
+			if (!(kind === 'undo' ? view.canUndo : view.canRedo))
+				return {
+					ok: false,
+					code: 'EMPTY_STACK',
+					message: 'No drawing change to ' + kind
+				};
+			return this.commitDrawing(
+				{ kind, instant: this.clock.now(), step: this.stepCounter },
+				kind === 'undo' ? 'level-undo' : 'level-redo'
+			);
+		});
+	}
+
+	private commitDrawing(
+		change: ReplayDrawingChange,
+		event: SessionEvent['type'],
+		detail?: Record<string, unknown>
+	): Promise<MutationOutcome> {
+		const history = this.history ?? { base: this.levels, changes: [] };
+		const latest = history.changes.at(-1);
+		if (
+			latest &&
+			(change.instant < latest.instant || change.step < latest.step)
+		) {
+			return Promise.resolve({
+				ok: false,
+				code: 'HISTORICAL_FRAME',
+				message: 'This historical drawing frame is read-only'
+			});
+		}
+		const next: ReplayDrawingHistory = {
+			base: history.base,
+			changes: [...history.changes, change]
+		};
+		const { levels } = projection(next);
 		return this.persistViaRecord(
 			() => {
-				this.levels = next;
+				this.history = next;
+				this.levels = levels;
 			},
-			() => this.emit('level-removed', { id })
+			() => this.emit(event, detail)
 		);
+	}
+
+	/** Values as of both the historical close and the replay step. Snapshots are detached. */
+	drawingsAt(instant = this.clock.now(), step = this.stepCounter) {
+		if (!Number.isFinite(instant) || !Number.isSafeInteger(step) || step < 0)
+			return { levels: [] as ReplayLevel[], canUndo: false, canRedo: false };
+		const result = projection(
+			this.history ?? { base: this.levels, changes: [] },
+			Math.min(instant, this.clock.now()),
+			Math.min(step, this.stepCounter)
+		);
+		return { ...result, levels: result.levels.map((level) => ({ ...level })) };
 	}
 
 	/** Persisted step semantics: 1 after start, +1 per step, restored exactly. */
