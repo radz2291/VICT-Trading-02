@@ -205,3 +205,4 @@
     padding: 12px;
   }
 }
+.sim-record pre { white-space:pre-wrap; overflow-wrap:anywhere; }

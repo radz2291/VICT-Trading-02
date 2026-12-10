@@ -4,6 +4,168 @@ import { dataRevision } from '@vict-trading/trading-kit';
 import { decisionEvidenceKey } from '@vict-trading/trading-kit/decision-evidence';
 import { createSimulationController } from '../src/simulation-controller.js';
 
+test('new replay session preserves its finished ledger and paper, restores latest and reopens history read-only', async () => {
+  const { open, storage } = fixture();
+  const c = open();
+  await passes(c.ready);
+  await passes(c.note('First replay note'));
+  await passes(c.finish());
+  const first = c.snapshot();
+  const key = decisionEvidenceKey('scope-id', first.state.scope),
+    ledger = storage.getItem(key);
+  await passes(c.setMode('paper'));
+  await passes(c.note('Paper note'));
+  const paper = c.snapshot();
+  await passes(c.setMode('replay'));
+  await passes(c.newSession({ replayStart: 2700 }));
+  const fresh = c.snapshot();
+  assert.equal(fresh.session, 2);
+  assert.equal(fresh.state.asOf, 2700);
+  assert.equal(fresh.state.scope.accountId, first.state.scope.accountId);
+  assert.notEqual(fresh.state.executionId, first.state.executionId);
+  assert.equal(fresh.decisions.length, 0);
+  assert.equal(fresh.state.receipts.length, 0);
+  assert.equal((await c.newSession()).ok, false);
+  await passes(c.note('Second replay note'));
+  await passes(c.selectSession(1));
+  assert.equal(c.snapshot().decisions[0].note, 'First replay note');
+  assert.equal((await c.note('Cannot mutate archive')).code, 'SESSION_CLOSED');
+  assert.equal((await c.newSession()).code, 'SESSION_CLOSED');
+  assert.equal(storage.getItem(key), ledger);
+  c.dispose();
+  const restored = open();
+  await passes(restored.ready);
+  assert.equal(restored.snapshot().session, 2);
+  assert.equal(restored.snapshot().decisions[0].note, 'Second replay note');
+  await passes(restored.setMode('paper'));
+  assert.deepEqual(restored.snapshot().state, paper.state);
+  assert.equal(restored.snapshot().decisions[0].note, 'Paper note');
+  restored.dispose();
+});
+
+test('failed fresh-session initialization reopens exactly the selected new seed without touching finished evidence', async () => {
+  const { open, storage } = fixture();
+  const c = open();
+  await passes(c.ready);
+  await passes(c.finish());
+  const key = decisionEvidenceKey('scope-id', c.snapshot().state.scope);
+  const old = storage.getItem(key);
+  const write = storage.setItem.bind(storage);
+  storage.setItem = (key, value) => {
+    if (key.endsWith(':start')) {
+      storage.setItem = write;
+      throw Error('Synthetic initialization refusal');
+    }
+    write(key, value);
+  };
+  assert.equal((await c.newSession({ replayStart: 2700 })).ok, false);
+  c.dispose();
+  const next = open({ replayStart: 3600 });
+  await passes(next.ready);
+  assert.equal(next.snapshot().session, 2);
+  assert.equal(next.snapshot().state.asOf, 2700);
+  assert.equal(next.snapshot().state.fills.length, 0);
+  assert.equal(storage.getItem(key), old);
+  next.dispose();
+});
+
+test('saved automatic rule survives input mutation, restart, and an interrupted two-phase advance', async () => {
+  const { open, refuseNextFinal } = fixture();
+  const c = open();
+  await passes(c.ready);
+  const rule = {
+    name: 'Saved entry',
+    draftId: 'draft-A',
+    scriptSource:
+      'function onBar(bar,api){if(!api.state().position) api.order("buy",api.input("units",1));}',
+    inputs: { units: 2 },
+    automatic: true,
+  };
+  await passes(c.saveRule(rule));
+  rule.name = 'Edited later';
+  rule.inputs.units = 10;
+  rule.scriptSource = '';
+  const denied = await c.advance({ allowRule: false });
+  assert.equal(denied.code, 'DATA_UNAUTHORIZED');
+  assert.equal(c.snapshot().state.asOf, 900);
+  refuseNextFinal();
+  assert.equal((await c.advance()).ok, false);
+  assert(c.snapshot().pendingRuleStep);
+  assert.equal(c.snapshot().state.asOf, 900);
+  const stepId = c.snapshot().pending.command.id;
+  c.dispose();
+  const reopened = open();
+  await passes(reopened.ready);
+  assert.equal(reopened.snapshot().rule.name, 'Saved entry');
+  assert.equal(reopened.snapshot().rule.inputs.units, 2);
+  assert.equal(
+    (await reopened.retryPending({ allowRule: false })).code,
+    'DATA_UNAUTHORIZED',
+  );
+  await passes(reopened.retryPending());
+  const done = reopened.snapshot();
+  assert.equal(done.pendingRuleStep, false);
+  assert.equal(done.state.asOf, 2700);
+  assert.equal(done.state.orders.length, 1);
+  assert.equal(done.state.orders[0].size, 2);
+  const receiptPin = done.state.orders[0].commandId.split(':')[1];
+  assert.equal(done.rulePins[receiptPin].name, 'Saved entry');
+  assert.equal(
+    done.state.receipts.filter((r) => r.commandId === stepId).length,
+    1,
+  );
+  await passes(reopened.runRule());
+  assert.equal(reopened.snapshot().state.orders.length, 1);
+  assert.deepEqual(reopened.snapshot().state.receipts, done.state.receipts);
+  await passes(reopened.advance());
+  assert.equal(reopened.snapshot().state.fills.length, 1);
+  assert.equal(reopened.snapshot().state.receipts.at(-1).kind, 'rule-idle');
+  await passes(reopened.setMode('paper'));
+  assert.equal(reopened.snapshot().rule.automatic, false);
+  reopened.dispose();
+});
+
+test('interruption after advance before rule admission resumes the same closed candle and durable outcome', async () => {
+  const { open, storage } = fixture();
+  const c = open();
+  await passes(c.ready);
+  await passes(
+    c.saveRule({
+      name: 'Broken guest',
+      draftId: null,
+      scriptSource:
+        'function onBar(bar,api){throw Error("fixture rejection");}',
+      inputs: {},
+      automatic: true,
+    }),
+  );
+  const original = storage.setItem.bind(storage);
+  let failOnce = true;
+  storage.setItem = (k, v) => {
+    const journal = JSON.parse(v);
+    if (failOnce && journal.ledger?.pending?.command.kind === 'rule') {
+      failOnce = false;
+      throw Error('Synthetic rule admission interruption');
+    }
+    original(k, v);
+  };
+  assert.equal((await c.advance()).ok, false);
+  assert.equal(c.snapshot().state.asOf, 2700);
+  assert.equal(c.snapshot().state.receipts.length, 1);
+  assert(c.snapshot().pendingRuleStep);
+  c.dispose();
+  const restored = open();
+  await passes(restored.ready);
+  const result = await restored.retryPending();
+  assert.equal(result.ok, false);
+  assert.match(result.message, /Automatic rule stopped/);
+  assert.equal(restored.snapshot().state.asOf, 2700);
+  assert.equal(restored.snapshot().state.receipts.length, 1);
+  assert.equal(restored.snapshot().rule.automatic, false);
+  assert.equal(restored.snapshot().pendingRuleStep, false);
+  restored.dispose();
+});
+
 const bar = (time, open, high, low, close) => ({
   time,
   open,
@@ -79,7 +241,7 @@ test('replay shows only closed bars, accepted bracket and hand-calculated stop-f
   assert.equal(first.state.asOf, 900);
   assert.equal(
     first.state.scope.sourceRevision,
-    await dataRevision(instrument.bars)
+    await dataRevision(instrument.bars),
   );
   assert.deepEqual(first.frame.bars, [instrument.bars[0]]);
   assert.equal(first.opportunity.detector.id, 'fixture-candle-direction');
@@ -100,7 +262,7 @@ test('replay shows only closed bars, accepted bracket and hand-calculated stop-f
   assert.equal(pending.state.fills.length, 0);
   assert.deepEqual(
     pending.frame.levels.map((item) => item.price),
-    [98, 110]
+    [98, 110],
   );
   assert.equal(pending.frame.overlays[0].markers[0].text, 'Order queued');
   await passes(controller.advance());
@@ -116,12 +278,12 @@ test('replay shows only closed bars, accepted bracket and hand-calculated stop-f
     [
       [1800, 103.1, 'entry'],
       [1800, 97.9, 'stop-first'],
-    ]
+    ],
   );
   assert(
     after.frame.overlays[0].markers.some(
-      (marker) => marker.text === 'stop-first'
-    )
+      (marker) => marker.text === 'stop-first',
+    ),
   );
   assert.equal(after.frame.levels.length, 0);
   assert.deepEqual(after.frame.bars, instrument.bars.slice(0, 2));
@@ -148,7 +310,7 @@ test('actual detector decline, manual note and expired mark never invoke simulat
   const snapshot = controller.snapshot();
   assert.deepEqual(
     snapshot.decisions.map((item) => item.kind),
-    ['declined', 'manual-note', 'missed']
+    ['declined', 'manual-note', 'missed'],
   );
   assert.equal(snapshot.decisions[2].opportunity.detectedAt, 2700);
   assert(snapshot.decisions[2].opportunity.expiresAt <= snapshot.state.asOf);
@@ -163,7 +325,7 @@ test('paper mechanical decision survives reload and stale queued replay action c
   await passes(controller.ready);
   const replayKey = decisionEvidenceKey(
     'scope-id',
-    controller.snapshot().state.scope
+    controller.snapshot().state.scope,
   );
   const original = storage.getItem(replayKey);
   const switchMode = controller.setMode('paper');
@@ -175,14 +337,14 @@ test('paper mechanical decision survives reload and stale queued replay action c
       scriptSource:
         'function onBar(bar, api) { api.order("buy", api.input("size", 1)); }',
       inputs: { size: 1 },
-    })
+    }),
   );
   const queued = controller.snapshot();
   assert.equal(queued.state.scope.mode, 'paper');
   assert.equal(queued.decisions[0].origin, 'mechanical');
   assert.equal(
     queued.decisions[0].context.run.id,
-    queued.receipts[0].ruleRevision.id
+    queued.receipts[0].ruleRevision.id,
   );
   await passes(controller.advance());
   const paper = controller.snapshot();
@@ -232,7 +394,7 @@ test('restoring a damaged replay ledger fails closed and leaves the paper ledger
   assert.equal((await controller.take(take)).code, 'INVALID_CONTEXT');
   const replayKey = decisionEvidenceKey(
     'scope-id',
-    controller.snapshot().state.scope
+    controller.snapshot().state.scope,
   );
   assert.equal(storage.getItem(replayKey), null);
   await passes(controller.note('Fixture gap'));
@@ -270,7 +432,10 @@ test('opening paper only never reads or writes replay keys until a deliberate mo
   await passes(controller.ready);
   assert.equal(controller.snapshot().state.scope.mode, 'paper');
   assert(accesses.length > 0);
-  const scopeOf = (key) => JSON.parse(key.replace(/:start$/, ''))[2].mode;
+  const scopeOf = (key) => {
+    const parts = JSON.parse(key.replace(/:(start|rule)$/, ''));
+    return parts[1] === 'simulation-sessions-v1' ? parts[2] : parts[2].mode;
+  };
   assert(accesses.every((key) => scopeOf(key) === 'paper'));
   await passes(controller.note('Paper account only'));
   assert(accesses.every((key) => scopeOf(key) === 'paper'));
@@ -298,7 +463,7 @@ test('status-only changes reuse the frame and a failed chart observer cannot pre
   controller.subscribe((snapshot) => statuses.push(snapshot.status));
   assert.equal(
     controller.snapshot().presentationProblem.code,
-    'SIMULATION_OBSERVER_FAILED'
+    'SIMULATION_OBSERVER_FAILED',
   );
   const first = frames[0];
   await passes(controller.note('Note-only transaction'));
@@ -307,11 +472,11 @@ test('status-only changes reuse the frame and a failed chart observer cannot pre
   assert.equal(frames.length, 2);
   assert.equal(
     controller.snapshot().presentationProblem.code,
-    'SIMULATION_CHART_RENDER_FAILED'
+    'SIMULATION_CHART_RENDER_FAILED',
   );
   assert.match(
     controller.snapshot().presentationProblem.message,
-    /Value is null/
+    /Value is null/,
   );
   assert.equal(controller.snapshot().state.orders.length, 1);
   assert.equal(controller.snapshot().pending, null);

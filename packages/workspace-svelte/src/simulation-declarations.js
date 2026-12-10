@@ -7,6 +7,9 @@ export const simulationActions = {
   missed: { label: 'Record missed opportunity', permission: 'decide' },
   note: { label: 'Save observation', permission: 'note' },
   rule: { label: 'Run mechanical rule', permission: 'rule' },
+  saverule: { label: 'Save rule', permission: 'rule' },
+  new: { label: 'Start new session', permission: 'finish' },
+  session: { label: 'Open session', permission: 'read' },
   retry: { label: 'Retry pending command', permission: 'retry' },
   finish: { label: 'Finish session', permission: 'finish' },
 };
@@ -65,7 +68,9 @@ export function simulationDocuments({
       opportunity: ['take', 'decline'],
       expired: ['missed'],
       observation: ['note'],
-      rule: ['rule'],
+      rule: ['saverule', 'rule'],
+      new: ['new'],
+      session: ['session'],
       retry: ['retry'],
       finish: ['finish'],
     })) {
