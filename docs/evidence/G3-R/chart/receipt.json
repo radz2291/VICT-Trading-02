@@ -1,0 +1,16 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "acceptedStockClickAndPointer": true,
+  "editMoveRemoveUndoRedo": true,
+  "wrongType": "INVALID_INPUT",
+  "wrongContext": "INVALID_INPUT",
+  "canvasColor": "#284563",
+  "selectedViewport": {
+    "from": 1700014400,
+    "to": 1700036000
+  },
+  "overlayRemovedInReplay": true,
+  "independentTeardown": true,
+  "remountAt375": true,
+  "errors": []
+}
