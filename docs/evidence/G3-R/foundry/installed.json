@@ -1,0 +1,147 @@
+{
+  "lockSha256": "e29edafb2bd0ceebe8d18c524b3487701903d30d730926b609bdf311ba6ca2d5",
+  "installed": [
+    {
+      "name": "@victframework/application",
+      "location": "node_modules/@victframework/application",
+      "version": "0.4.0-rc.1",
+      "integrity": "sha512-N7s+OoqC9L8JxGIGcvsmvriaoYpV0XWZrySBud0/c4KJUdF9Aej6ztmCs6zWhpqpnMAEXnaljZOPMpcbrWYiVQ==",
+      "archiveSha256": "b88d9f735788a159e382631308f59b36a930ba6a962cdaa63a073442c517af1b",
+      "publicExports": [
+        ".",
+        "./renderer",
+        "./testing"
+      ]
+    },
+    {
+      "name": "@victframework/contracts",
+      "location": "node_modules/@victframework/contracts",
+      "version": "0.4.0-rc.1",
+      "integrity": "sha512-90Nhz2/hmUzM4Q9SFzc3zD78lOKVLBIlrPWDoy9Q2Xv6IswgsYtZwh1Yf/I5N8sdzYaCyyOO8p4ViZtWbl1jAg==",
+      "archiveSha256": "5fa012bb69ba3a278da35911d95ee079ac3a697a4c12554c298f9add2b7514e2",
+      "publicExports": [
+        ".",
+        "./sha256",
+        "./zod"
+      ]
+    },
+    {
+      "name": "@victframework/kernel",
+      "location": "node_modules/@victframework/kernel",
+      "version": "0.4.0-rc.1",
+      "integrity": "sha512-7pt9eZ1pMEFEGaGdnTmOcfGbUPeMhhGp0howTKE9Y0l9ztna8y5f6G5eeZwKheBJtZu0xz01snWsVhiZUnnqXw==",
+      "archiveSha256": "a865551c64cb25b9314862e1a0afa19d5b8f61ebdb817dcb55f68085a431b5a6",
+      "publicExports": [
+        ".",
+        "./testing"
+      ]
+    },
+    {
+      "name": "@victframework/runtime",
+      "location": "node_modules/@victframework/runtime",
+      "version": "0.4.0-rc.1",
+      "integrity": "sha512-MAeMMNCNjvSvihfFVxhthOyApJbZXv6uLYI/otLYHret0QxalJSbut23ZKkhbtRRm21f4WTXbRVfLiHgEoa3MA==",
+      "archiveSha256": "c5f67b3d5b2e7869f123663b01fdeff6b05a0fb784c7961c25602be8c05a7b32",
+      "publicExports": [
+        ".",
+        "./testing"
+      ]
+    },
+    {
+      "name": "@victframework/scaffolder",
+      "location": "node_modules/@victframework/scaffolder",
+      "version": "0.4.0-rc.1",
+      "integrity": "sha512-vOScMh39FycftEyPBF+Yd+xHFQFltgNQmiegWUoDavm6tIEm+/JdFEPPghyCHxNSdvASGsNcqoxECvhSgbQTNg==",
+      "archiveSha256": "f3ff140a760aab0f1a35b7a59dbfac1dbf506b163016d528b8c111db9e0e56b2",
+      "publicExports": [
+        ".",
+        "./composite"
+      ]
+    },
+    {
+      "name": "@victframework/sdk",
+      "location": "node_modules/@victframework/sdk",
+      "version": "0.4.0-rc.1",
+      "integrity": "sha512-laTEU3twdvRTJj3nL9KtAYE1NYiwmMtn6IsifIyoIKOm47FjbUYWwWKQ8vvX1YtaPIby1bwYIv8tGjlUr9jA2w==",
+      "archiveSha256": "280fe144b92d32500771e8b5b56e3b1b9583e89337e1fb6422f777e592708085",
+      "publicExports": [
+        ".",
+        "./zod"
+      ]
+    },
+    {
+      "name": "@victframework/ui",
+      "location": "node_modules/@victframework/ui",
+      "version": "0.4.0-rc.1",
+      "integrity": "sha512-zobQELIijYzh7l5GRrgXOt8WeCNt/lmZJxGPVRw5ohzddHGuF5Qxmy5AfO/aS82fPNAIW0qd3MQkjwtvi1iqAg==",
+      "archiveSha256": "15dd5f5da2a38b6cbf0bc56677c7f6ccae190c4c7a5029d8cc7c8994263a7cb2",
+      "publicExports": [
+        "."
+      ]
+    },
+    {
+      "name": "@victframework/ui-svelte",
+      "location": "node_modules/@victframework/ui-svelte",
+      "version": "0.4.0-rc.1",
+      "integrity": "sha512-azH01cpUNu6lsXI0rMfGe6v9mgB2rK48LBZO45TvW49xWu8cmgmQur9z6b7dY4gLr0UWfUu/KR8dKcPNupsWBA==",
+      "archiveSha256": "f578759a74fb2ac509e52850d27292871115de3103acbe9f7b6fc7d0ef606336",
+      "publicExports": [
+        "./authoring",
+        ".",
+        "./styles.css",
+        "./primitives",
+        "./catalog/accordion",
+        "./catalog/alert-dialog",
+        "./catalog/aspect-ratio",
+        "./catalog/avatar",
+        "./catalog/button",
+        "./catalog/calendar",
+        "./catalog/checkbox",
+        "./catalog/collapsible",
+        "./catalog/combobox",
+        "./catalog/command",
+        "./catalog/context-menu",
+        "./catalog/date-field",
+        "./catalog/date-picker",
+        "./catalog/date-range-field",
+        "./catalog/date-range-picker",
+        "./catalog/dialog",
+        "./catalog/dropdown-menu",
+        "./catalog/label",
+        "./catalog/link-preview",
+        "./catalog/menubar",
+        "./catalog/meter",
+        "./catalog/navigation-menu",
+        "./catalog/pagination",
+        "./catalog/popover",
+        "./catalog/progress",
+        "./catalog/radio-group",
+        "./catalog/range-calendar",
+        "./catalog/scroll-area",
+        "./catalog/select",
+        "./catalog/separator",
+        "./catalog/slider",
+        "./catalog/switch",
+        "./catalog/tabs",
+        "./catalog/time-field",
+        "./catalog/toggle",
+        "./catalog/toggle-group",
+        "./catalog/toolbar",
+        "./catalog/tooltip",
+        "./controls",
+        "./catalog.css",
+        "./component-actions",
+        "./dates",
+        "./document",
+        "./rhea.css",
+        "./rhea",
+        "./viewport"
+      ]
+    }
+  ],
+  "catalog": {
+    "catalog-coverage.json": "04b2b954b3821bea463a4ea96945d268ecbc75744859afd703a6dd2734ae9b79",
+    "src/catalog.css": "b1e4be220d1c0f8d58ba209dffb3358e9849d60a336c28ca8864c669c73b2e14",
+    "src/styles.css": "2703ae4e847e2f5f80532fa4df56834638184180edcc156ec88d7994ec39c745"
+  }
+}

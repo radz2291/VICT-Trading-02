@@ -2,6 +2,8 @@
 
 ## G3-R qualification, 10 December 2026
 
+The selected Foundry baseline is qualified for the first slice. Eight packed artifacts passed clean install and repack checks. The stock catalog exposed 80 components. A stock button dispatched one accepted and one refused mutation in Chrome. [Qualification, package pins, lock and receipts](evidence/G3-R/foundry/README.md). [Existing trading exports and market-time evidence](evidence/G3-R/baseline-2026-12-10/README.md).
+
 The owner selected `apps/trading` and VICT Foundry source `55d64f119dfd694bbd4c5031fc4a97862c7e5c8b` for qualification. The Trading checkout and remote main matched `02cd34d9ae6c2d65351e9bd525feb7d0fc67de68`. The steward reran the ownership audit with the original 2,023 generated bars. The hourly host/kit counts were 506/505 and the four-hour counts were 127/124. VTRADE-002 owns baseline evidence. G3-R implementation and independent verification are pending. See the [current handoff](HANDOFF.md).
 
 > **Current direction — D-008, 2026-10-31:** the owner has confirmed a fresh app assembled from reusable trading packages and the newer VICT UI foundation. Transfer reusable behavior out of the old host; leave its custom frontend as reference. General UI must use the selected VICT catalog/theme/canonical compositions. [Trading UI coherence review and acceptance contract](TRADING-UI-COHERENCE-2026-10-31.md) records the actual gaps and requirements. This supersedes the prior pending-direction wording and wholesale old-panel extraction recommendation. Core ownership corrections remain relevant. New app target and exact foundation artifacts are still unspecified; no new app or package implementation is claimed. G4 remains outside this work.

@@ -1,0 +1,3419 @@
+[
+  {
+    "id": "vict.catalog.button",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "press",
+        "payload": "void",
+        "description": "Fires on activation while not disabled/loading."
+      }
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.checkbox",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "checked",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "indeterminate",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "checkedChange",
+        "payload": "boolean",
+        "description": "Fires when the user toggles the checkbox."
+      }
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ],
+    "inspectionLimits": [
+      "internal focus ring styling"
+    ]
+  },
+  {
+    "id": "vict.catalog.select",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "options",
+        "type": "array"
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "string",
+        "description": "Fires with the newly selected value."
+      }
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "slots": [
+      "items"
+    ],
+    "styleTargets": [
+      "root",
+      "content"
+    ]
+  },
+  {
+    "id": "vict.catalog.dialog",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "title",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "open",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "inspectionLimits": [
+      "Focus management and closed internal parts are implementation-owned."
+    ],
+    "outputs": [
+      {
+        "name": "openChange",
+        "payload": "boolean",
+        "description": "Fires for open requests and Escape/overlay closes."
+      }
+    ],
+    "slots": [
+      "body"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root",
+      "trigger"
+    ]
+  },
+  {
+    "id": "vict.catalog.appshell",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "title",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "navigation",
+        "type": "array"
+      },
+      {
+        "name": "path",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "navigationMode",
+        "type": "string",
+        "default": "sidebar"
+      },
+      {
+        "name": "navigationAt",
+        "type": "string",
+        "default": "small"
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "content"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.switch",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "checked",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "checkedChange",
+        "payload": "boolean",
+        "description": "Fires when the user flips the switch."
+      }
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.toggle",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "pressed",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "pressedChange",
+        "payload": "boolean",
+        "description": "Fires when the user presses or releases the toggle."
+      }
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.radio-group",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "options",
+        "type": "array"
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "string",
+        "description": "Fires with the newly selected value."
+      }
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.select-multiple",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "values",
+        "type": "stringList",
+        "default": []
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "options",
+        "type": "array"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valuesChange",
+        "payload": "stringList"
+      }
+    ],
+    "slots": [
+      "items"
+    ],
+    "styleTargets": [
+      "root",
+      "content"
+    ]
+  },
+  {
+    "id": "vict.catalog.select-item",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "content"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.combobox",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "options",
+        "type": "array"
+      },
+      {
+        "name": "search",
+        "type": "string",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "string"
+      },
+      {
+        "name": "searchChange",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "items"
+    ],
+    "styleTargets": [
+      "root",
+      "content"
+    ]
+  },
+  {
+    "id": "vict.catalog.combobox-multiple",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "values",
+        "type": "stringList",
+        "default": []
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "options",
+        "type": "array"
+      },
+      {
+        "name": "search",
+        "type": "string",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valuesChange",
+        "payload": "stringList"
+      },
+      {
+        "name": "searchChange",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "items"
+    ],
+    "styleTargets": [
+      "root",
+      "content"
+    ]
+  },
+  {
+    "id": "vict.catalog.combobox-item",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "content"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.toggle-group",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "options",
+        "type": "array"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "items"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.toggle-group-multiple",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "values",
+        "type": "stringList",
+        "default": []
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "options",
+        "type": "array"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valuesChange",
+        "payload": "stringList"
+      }
+    ],
+    "slots": [
+      "items"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.toggle-group-item",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "content"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.accordion",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "items"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.accordion-multiple",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "values",
+        "type": "stringList",
+        "default": []
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valuesChange",
+        "payload": "stringList"
+      }
+    ],
+    "slots": [
+      "items"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.accordion-item",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "trigger",
+      "content"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.slider",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "numberList",
+        "default": []
+      },
+      {
+        "name": "min",
+        "type": "number",
+        "default": 0
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "default": 100
+      },
+      {
+        "name": "step",
+        "type": "number",
+        "default": 1
+      },
+      {
+        "name": "orientation",
+        "type": "string",
+        "default": "horizontal"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "numberList"
+      },
+      {
+        "name": "valueCommit",
+        "payload": "numberList"
+      }
+    ],
+    "slots": [
+      "help"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.meter",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "value",
+        "type": "number",
+        "default": 0
+      },
+      {
+        "name": "min",
+        "type": "number",
+        "default": 0
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "default": 100
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "content",
+      "help"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.progress",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "value",
+        "type": "number",
+        "default": 0
+      },
+      {
+        "name": "min",
+        "type": "number",
+        "default": 0
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "default": 100
+      },
+      {
+        "name": "indeterminate",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "content",
+      "help"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.pagination",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "page",
+        "type": "number",
+        "default": 1
+      },
+      {
+        "name": "count",
+        "type": "number",
+        "default": 0
+      },
+      {
+        "name": "perPage",
+        "type": "number",
+        "default": 10
+      },
+      {
+        "name": "siblingCount",
+        "type": "number",
+        "default": 1
+      }
+    ],
+    "outputs": [
+      {
+        "name": "pageChange",
+        "payload": "number"
+      }
+    ],
+    "slots": [
+      "help"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.date-field",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "default": "en-GB"
+      },
+      {
+        "name": "min",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "max",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "placeholder",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "readonly",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "required",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "isoDate",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "isoDate"
+      }
+    ],
+    "slots": [
+      "help"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.date-picker",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "default": "en-GB"
+      },
+      {
+        "name": "min",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "max",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "placeholder",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "readonly",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "required",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "weekStartsOn",
+        "type": "number",
+        "default": 1
+      },
+      {
+        "name": "numberOfMonths",
+        "type": "number",
+        "default": 1
+      },
+      {
+        "name": "open",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "isoDate"
+      },
+      {
+        "name": "openChange",
+        "payload": "boolean"
+      }
+    ],
+    "slots": [
+      "help",
+      "content"
+    ],
+    "styleTargets": [
+      "root",
+      "content"
+    ]
+  },
+  {
+    "id": "vict.catalog.calendar",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "default": "en-GB"
+      },
+      {
+        "name": "min",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "max",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "placeholder",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "readonly",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "weekStartsOn",
+        "type": "number",
+        "default": 1
+      },
+      {
+        "name": "numberOfMonths",
+        "type": "number",
+        "default": 1
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "isoDate"
+      }
+    ],
+    "slots": [
+      "help"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.time-field",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "isoTime",
+        "default": ""
+      },
+      {
+        "name": "min",
+        "type": "isoTime",
+        "default": ""
+      },
+      {
+        "name": "max",
+        "type": "isoTime",
+        "default": ""
+      },
+      {
+        "name": "placeholder",
+        "type": "isoTime",
+        "default": ""
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "default": "en-GB"
+      },
+      {
+        "name": "hourCycle",
+        "type": "number",
+        "default": 24
+      },
+      {
+        "name": "granularity",
+        "type": "string",
+        "default": "minute"
+      },
+      {
+        "name": "readonly",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "required",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "isoTime"
+      }
+    ],
+    "slots": [
+      "help"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.date-range-field",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "default": "en-GB"
+      },
+      {
+        "name": "min",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "max",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "placeholder",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "readonly",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "required",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "start",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "end",
+        "type": "isoDate",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "name": "startChange",
+        "payload": "isoDate"
+      },
+      {
+        "name": "endChange",
+        "payload": "isoDate"
+      }
+    ],
+    "slots": [
+      "help"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.date-range-picker",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "default": "en-GB"
+      },
+      {
+        "name": "min",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "max",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "placeholder",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "readonly",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "required",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "start",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "end",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "weekStartsOn",
+        "type": "number",
+        "default": 1
+      },
+      {
+        "name": "numberOfMonths",
+        "type": "number",
+        "default": 1
+      },
+      {
+        "name": "open",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "startChange",
+        "payload": "isoDate"
+      },
+      {
+        "name": "endChange",
+        "payload": "isoDate"
+      },
+      {
+        "name": "openChange",
+        "payload": "boolean"
+      }
+    ],
+    "slots": [
+      "help",
+      "content"
+    ],
+    "styleTargets": [
+      "root",
+      "content"
+    ]
+  },
+  {
+    "id": "vict.catalog.range-calendar",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "default": "en-GB"
+      },
+      {
+        "name": "min",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "max",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "placeholder",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "readonly",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "start",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "end",
+        "type": "isoDate",
+        "default": ""
+      },
+      {
+        "name": "weekStartsOn",
+        "type": "number",
+        "default": 1
+      },
+      {
+        "name": "numberOfMonths",
+        "type": "number",
+        "default": 1
+      },
+      {
+        "name": "minDays",
+        "type": "number",
+        "default": 1
+      },
+      {
+        "name": "maxDays",
+        "type": "number",
+        "default": 0
+      }
+    ],
+    "outputs": [
+      {
+        "name": "startChange",
+        "payload": "isoDate"
+      },
+      {
+        "name": "endChange",
+        "payload": "isoDate"
+      }
+    ],
+    "slots": [
+      "help"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.dropdown-menu",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "open",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "openChange",
+        "payload": "boolean"
+      }
+    ],
+    "slots": [
+      "trigger",
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root",
+      "content"
+    ]
+  },
+  {
+    "id": "vict.catalog.context-menu",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "open",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "openChange",
+        "payload": "boolean"
+      }
+    ],
+    "slots": [
+      "trigger",
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root",
+      "content"
+    ]
+  },
+  {
+    "id": "vict.catalog.menubar",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "loop",
+        "type": "boolean",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "menus"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.menubar.menu",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "name": "openChange",
+        "payload": "boolean"
+      }
+    ],
+    "slots": [
+      "trigger",
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root",
+      "content"
+    ]
+  },
+  {
+    "id": "vict.catalog.dropdown-menu.item",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "closeOnSelect",
+        "type": "boolean",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "name": "itemActivate",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "content"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.dropdown-menu.sub",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "open",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "openChange",
+        "payload": "boolean"
+      }
+    ],
+    "slots": [
+      "trigger",
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root",
+      "content"
+    ]
+  },
+  {
+    "id": "vict.catalog.dropdown-menu.checkbox-item",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "checked",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "indeterminate",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "closeOnSelect",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "checkedChange",
+        "payload": "boolean"
+      },
+      {
+        "name": "indeterminateChange",
+        "payload": "boolean"
+      }
+    ],
+    "slots": [
+      "content"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.dropdown-menu.checkbox-group",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "values",
+        "type": "stringList",
+        "default": []
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valuesChange",
+        "payload": "stringList"
+      }
+    ],
+    "slots": [
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.dropdown-menu.radio-group",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.dropdown-menu.radio-item",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "closeOnSelect",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "itemActivate",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "content"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.dropdown-menu.group",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "heading",
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.dropdown-menu.separator",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [],
+    "outputs": [],
+    "slots": [],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.context-menu.item",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "closeOnSelect",
+        "type": "boolean",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "name": "itemActivate",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "content"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.context-menu.sub",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "open",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "openChange",
+        "payload": "boolean"
+      }
+    ],
+    "slots": [
+      "trigger",
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root",
+      "content"
+    ]
+  },
+  {
+    "id": "vict.catalog.context-menu.checkbox-item",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "checked",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "indeterminate",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "closeOnSelect",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "checkedChange",
+        "payload": "boolean"
+      },
+      {
+        "name": "indeterminateChange",
+        "payload": "boolean"
+      }
+    ],
+    "slots": [
+      "content"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.context-menu.checkbox-group",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "values",
+        "type": "stringList",
+        "default": []
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valuesChange",
+        "payload": "stringList"
+      }
+    ],
+    "slots": [
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.context-menu.radio-group",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.context-menu.radio-item",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "closeOnSelect",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "itemActivate",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "content"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.context-menu.group",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "heading",
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.context-menu.separator",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [],
+    "outputs": [],
+    "slots": [],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.menubar.item",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "closeOnSelect",
+        "type": "boolean",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "name": "itemActivate",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "content"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.menubar.sub",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "open",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "openChange",
+        "payload": "boolean"
+      }
+    ],
+    "slots": [
+      "trigger",
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root",
+      "content"
+    ]
+  },
+  {
+    "id": "vict.catalog.menubar.checkbox-item",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "checked",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "indeterminate",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "closeOnSelect",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "checkedChange",
+        "payload": "boolean"
+      },
+      {
+        "name": "indeterminateChange",
+        "payload": "boolean"
+      }
+    ],
+    "slots": [
+      "content"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.menubar.checkbox-group",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "values",
+        "type": "stringList",
+        "default": []
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valuesChange",
+        "payload": "stringList"
+      }
+    ],
+    "slots": [
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.menubar.radio-group",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.menubar.radio-item",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "closeOnSelect",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "itemActivate",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "content"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.menubar.group",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "heading",
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.menubar.separator",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [],
+    "outputs": [],
+    "slots": [],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.command",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "search",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "placeholder",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "loop",
+        "type": "boolean",
+        "default": true
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "string"
+      },
+      {
+        "name": "searchChange",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "items",
+      "empty"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.command.item",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "keywords",
+        "type": "stringList",
+        "default": []
+      }
+    ],
+    "outputs": [
+      {
+        "name": "itemActivate",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "content"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.command.group",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "heading",
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.navigation-menu",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "orientation",
+        "type": "string",
+        "default": "horizontal"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.navigation-menu.item",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "openOnHover",
+        "type": "boolean",
+        "default": true
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "trigger",
+      "content"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root",
+      "content"
+    ]
+  },
+  {
+    "id": "vict.catalog.navigation-menu.link",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "href",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "active",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "activate",
+        "payload": "void"
+      }
+    ],
+    "slots": [
+      "content"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "id": "vict.catalog.navigation-menu.sub",
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "orientation",
+        "type": "string",
+        "default": "horizontal"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "items"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "id": "vict.catalog.avatar",
+    "props": [
+      {
+        "name": "src",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "alt",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "fallback",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "delayMs",
+        "type": "number",
+        "default": 0
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "fallback"
+    ],
+    "styleTargets": [
+      "root",
+      "image",
+      "fallback"
+    ]
+  },
+  {
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "id": "vict.catalog.aspect-ratio",
+    "props": [
+      {
+        "name": "ratio",
+        "type": "number",
+        "default": 1
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "content"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "id": "vict.catalog.separator",
+    "props": [
+      {
+        "name": "orientation",
+        "type": "string",
+        "default": "horizontal"
+      },
+      {
+        "name": "decorative",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [],
+    "slots": [],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "id": "vict.catalog.label",
+    "props": [
+      {
+        "name": "for",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "content"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "id": "vict.catalog.scroll-area",
+    "props": [
+      {
+        "name": "type",
+        "type": "string",
+        "default": "hover"
+      },
+      {
+        "name": "direction",
+        "type": "string",
+        "default": "ltr"
+      },
+      {
+        "name": "hideDelay",
+        "type": "number",
+        "default": 600
+      },
+      {
+        "name": "horizontal",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "content"
+    ],
+    "styleTargets": [
+      "root",
+      "viewport"
+    ]
+  },
+  {
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "id": "vict.catalog.toolbar",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": "Tools"
+      },
+      {
+        "name": "orientation",
+        "type": "string",
+        "default": "horizontal"
+      },
+      {
+        "name": "loop",
+        "type": "boolean",
+        "default": true
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "tools"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "id": "vict.catalog.toolbar-button",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "press",
+        "payload": "void"
+      }
+    ],
+    "slots": [
+      "content"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "id": "vict.catalog.link-preview",
+    "props": [
+      {
+        "name": "open",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "href",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "openDelay",
+        "type": "number",
+        "default": 700
+      },
+      {
+        "name": "closeDelay",
+        "type": "number",
+        "default": 300
+      },
+      {
+        "name": "side",
+        "type": "string",
+        "default": "bottom"
+      },
+      {
+        "name": "sideOffset",
+        "type": "number",
+        "default": 8
+      }
+    ],
+    "outputs": [
+      {
+        "name": "openChange",
+        "payload": "boolean"
+      }
+    ],
+    "slots": [
+      "trigger",
+      "content"
+    ],
+    "styleTargets": [
+      "root",
+      "trigger"
+    ]
+  },
+  {
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "id": "vict.catalog.tooltip",
+    "props": [
+      {
+        "name": "open",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "delay",
+        "type": "number",
+        "default": 700
+      },
+      {
+        "name": "side",
+        "type": "string",
+        "default": "bottom"
+      },
+      {
+        "name": "sideOffset",
+        "type": "number",
+        "default": 8
+      }
+    ],
+    "outputs": [
+      {
+        "name": "openChange",
+        "payload": "boolean"
+      }
+    ],
+    "slots": [
+      "trigger",
+      "content"
+    ],
+    "styleTargets": [
+      "root",
+      "trigger"
+    ]
+  },
+  {
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "id": "vict.catalog.popover",
+    "props": [
+      {
+        "name": "open",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "side",
+        "type": "string",
+        "default": "bottom"
+      },
+      {
+        "name": "sideOffset",
+        "type": "number",
+        "default": 8
+      }
+    ],
+    "outputs": [
+      {
+        "name": "openChange",
+        "payload": "boolean"
+      }
+    ],
+    "slots": [
+      "trigger",
+      "content"
+    ],
+    "styleTargets": [
+      "root",
+      "trigger"
+    ]
+  },
+  {
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "id": "vict.catalog.alert-dialog",
+    "props": [
+      {
+        "name": "open",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "cancelLabel",
+        "type": "string",
+        "default": "Cancel"
+      },
+      {
+        "name": "confirmLabel",
+        "type": "string",
+        "default": "Confirm"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "openChange",
+        "payload": "boolean"
+      },
+      {
+        "name": "confirm",
+        "payload": "void"
+      }
+    ],
+    "slots": [
+      "trigger",
+      "body",
+      "cancel",
+      "action"
+    ],
+    "styleTargets": [
+      "root",
+      "trigger",
+      "cancel",
+      "action"
+    ]
+  },
+  {
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "id": "vict.catalog.tabs",
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": "Sections"
+      },
+      {
+        "name": "orientation",
+        "type": "string",
+        "default": "horizontal"
+      },
+      {
+        "name": "activationMode",
+        "type": "string",
+        "default": "automatic"
+      },
+      {
+        "name": "loop",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valueChange",
+        "payload": "string"
+      }
+    ],
+    "slots": [
+      "tabs",
+      "panels"
+    ],
+    "styleTargets": [
+      "root",
+      "list"
+    ]
+  },
+  {
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "id": "vict.catalog.tabs-trigger",
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "content"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "id": "vict.catalog.tabs-panel",
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": ""
+      }
+    ],
+    "outputs": [],
+    "slots": [
+      "content"
+    ],
+    "styleTargets": [
+      "root"
+    ]
+  },
+  {
+    "revision": "1",
+    "abi": "vict.ui-component-abi@1",
+    "events": [
+      "vict.ui-component-abi@1"
+    ],
+    "rendererImplementationId": "vict.svelte.catalog",
+    "id": "vict.catalog.collapsible",
+    "props": [
+      {
+        "name": "open",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": "Details"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "openChange",
+        "payload": "boolean"
+      }
+    ],
+    "slots": [
+      "trigger",
+      "content"
+    ],
+    "styleTargets": [
+      "root",
+      "trigger",
+      "content"
+    ]
+  }
+]

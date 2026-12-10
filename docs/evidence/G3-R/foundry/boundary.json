@@ -1,0 +1,135 @@
+{
+  "source": "55d64f119dfd694bbd4c5031fc4a97862c7e5c8b",
+  "inputRefusal": "DATA_CONTRACT_REJECTED",
+  "missingGrant": "DATA_UNAUTHORIZED",
+  "rows": [
+    {
+      "id": "accepted",
+      "symbol": "EURUSD"
+    }
+  ],
+  "hostCatalog": {
+    "playbooks": {
+      "schema": "vict.application.playbook-catalog@1",
+      "playbooks": [
+        {
+          "id": "routed-workspace",
+          "version": "1",
+          "title": "Routed workspace",
+          "requestSchema": "vict.application.playbook-request@1",
+          "parameters": "appId, revision, name, pages[]",
+          "page": "id, path, title, regions[]",
+          "region": "name, blocks[]",
+          "blocks": [
+            "text: kind, id, content",
+            "register: kind, id, titleLabel, caption"
+          ],
+          "authority": "declaration-only"
+        }
+      ]
+    },
+    "hosts": {
+      "schema": "vict.scaffold.host-catalog@1",
+      "lanes": [
+        {
+          "id": "sveltekit-sqlite@1",
+          "host": "SvelteKit",
+          "renderer": "@victframework/ui-svelte",
+          "data": "@victframework/appdata-sqlite",
+          "platformPackages": [
+            "@victframework/application",
+            "@victframework/appdata-sqlite",
+            "@victframework/ui-svelte",
+            "@victframework/runtime",
+            "@victframework/sdk",
+            "@victframework/store-sqlite"
+          ]
+        }
+      ]
+    }
+  },
+  "componentCatalog": {
+    "components": [
+      "vict.catalog.button",
+      "vict.catalog.checkbox",
+      "vict.catalog.select",
+      "vict.catalog.dialog",
+      "vict.catalog.appshell",
+      "vict.catalog.switch",
+      "vict.catalog.toggle",
+      "vict.catalog.radio-group",
+      "vict.catalog.select-multiple",
+      "vict.catalog.select-item",
+      "vict.catalog.combobox",
+      "vict.catalog.combobox-multiple",
+      "vict.catalog.combobox-item",
+      "vict.catalog.toggle-group",
+      "vict.catalog.toggle-group-multiple",
+      "vict.catalog.toggle-group-item",
+      "vict.catalog.accordion",
+      "vict.catalog.accordion-multiple",
+      "vict.catalog.accordion-item",
+      "vict.catalog.slider",
+      "vict.catalog.meter",
+      "vict.catalog.progress",
+      "vict.catalog.pagination",
+      "vict.catalog.date-field",
+      "vict.catalog.date-picker",
+      "vict.catalog.calendar",
+      "vict.catalog.time-field",
+      "vict.catalog.date-range-field",
+      "vict.catalog.date-range-picker",
+      "vict.catalog.range-calendar",
+      "vict.catalog.dropdown-menu",
+      "vict.catalog.context-menu",
+      "vict.catalog.menubar",
+      "vict.catalog.menubar.menu",
+      "vict.catalog.dropdown-menu.item",
+      "vict.catalog.dropdown-menu.sub",
+      "vict.catalog.dropdown-menu.checkbox-item",
+      "vict.catalog.dropdown-menu.checkbox-group",
+      "vict.catalog.dropdown-menu.radio-group",
+      "vict.catalog.dropdown-menu.radio-item",
+      "vict.catalog.dropdown-menu.group",
+      "vict.catalog.dropdown-menu.separator",
+      "vict.catalog.context-menu.item",
+      "vict.catalog.context-menu.sub",
+      "vict.catalog.context-menu.checkbox-item",
+      "vict.catalog.context-menu.checkbox-group",
+      "vict.catalog.context-menu.radio-group",
+      "vict.catalog.context-menu.radio-item",
+      "vict.catalog.context-menu.group",
+      "vict.catalog.context-menu.separator",
+      "vict.catalog.menubar.item",
+      "vict.catalog.menubar.sub",
+      "vict.catalog.menubar.checkbox-item",
+      "vict.catalog.menubar.checkbox-group",
+      "vict.catalog.menubar.radio-group",
+      "vict.catalog.menubar.radio-item",
+      "vict.catalog.menubar.group",
+      "vict.catalog.menubar.separator",
+      "vict.catalog.command",
+      "vict.catalog.command.item",
+      "vict.catalog.command.group",
+      "vict.catalog.navigation-menu",
+      "vict.catalog.navigation-menu.item",
+      "vict.catalog.navigation-menu.link",
+      "vict.catalog.navigation-menu.sub",
+      "vict.catalog.avatar",
+      "vict.catalog.aspect-ratio",
+      "vict.catalog.separator",
+      "vict.catalog.label",
+      "vict.catalog.scroll-area",
+      "vict.catalog.toolbar",
+      "vict.catalog.toolbar-button",
+      "vict.catalog.link-preview",
+      "vict.catalog.tooltip",
+      "vict.catalog.popover",
+      "vict.catalog.alert-dialog",
+      "vict.catalog.tabs",
+      "vict.catalog.tabs-trigger",
+      "vict.catalog.tabs-panel",
+      "vict.catalog.collapsible"
+    ]
+  }
+}

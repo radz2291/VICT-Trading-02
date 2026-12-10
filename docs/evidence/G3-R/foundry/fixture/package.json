@@ -1,0 +1,25 @@
+{
+  "name": "vtrade-foundry-qualification",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@victframework/contracts": "file:vendor/victframework-contracts-0.4.0-rc.1.tgz",
+    "@victframework/ui": "file:vendor/victframework-ui-0.4.0-rc.1.tgz",
+    "@victframework/sdk": "file:vendor/victframework-sdk-0.4.0-rc.1.tgz",
+    "@victframework/application": "file:vendor/victframework-application-0.4.0-rc.1.tgz",
+    "@victframework/kernel": "file:vendor/victframework-kernel-0.4.0-rc.1.tgz",
+    "@victframework/runtime": "file:vendor/victframework-runtime-0.4.0-rc.1.tgz",
+    "@victframework/scaffolder": "file:vendor/victframework-scaffolder-0.4.0-rc.1.tgz",
+    "@victframework/ui-svelte": "file:vendor/victframework-ui-svelte-0.4.0-rc.1.tgz",
+    "svelte": "5.57.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "vite": "6.4.3",
+    "@sveltejs/vite-plugin-svelte": "5.1.1",
+    "puppeteer-core": "24.43.1"
+  }
+}
