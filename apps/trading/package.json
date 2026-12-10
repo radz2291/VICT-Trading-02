@@ -1,0 +1,27 @@
+{
+  "name": "vict-trading",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@vict-trading/chart-workspace": "file:../../packages/chart-workspace/vict-trading-chart-workspace-0.2.0.tgz",
+    "@vict-trading/trading-kit": "file:../../packages/trading-kit/vict-trading-trading-kit-0.3.0.tgz",
+    "@vict-trading/workspace-svelte": "file:../../packages/workspace-svelte/vict-trading-workspace-svelte-0.2.0.tgz",
+    "@victframework/application": "file:../../docs/evidence/G3-R/foundry/fixture/vendor/victframework-application-0.4.0-rc.1.tgz",
+    "@victframework/contracts": "file:../../docs/evidence/G3-R/foundry/fixture/vendor/victframework-contracts-0.4.0-rc.1.tgz",
+    "@victframework/ui": "file:../../docs/evidence/G3-R/foundry/fixture/vendor/victframework-ui-0.4.0-rc.1.tgz",
+    "@victframework/ui-svelte": "file:../../docs/evidence/G3-R/foundry/fixture/vendor/victframework-ui-svelte-0.4.0-rc.1.tgz",
+    "@victframework/sdk": "file:../../docs/evidence/G3-R/foundry/fixture/vendor/victframework-sdk-0.4.0-rc.1.tgz",
+    "svelte": "5.57.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "5.1.1",
+    "vite": "6.4.3"
+  }
+}

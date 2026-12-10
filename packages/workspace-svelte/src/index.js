@@ -1,4 +1,15 @@
 import ChartSurface from './ChartSurface.svelte';
+export { default as TradingWorkspace } from './TradingWorkspace.svelte';
+export {
+  createWorkspaceController,
+  createScriptController,
+} from './controllers.js';
+export {
+  workspaceDocuments,
+  compileWorkspace,
+  workspacePermissions,
+} from './fragments.js';
+export { createWorkspaceDispatch } from './commands.js';
 import { chartDescriptor } from './document.js';
 export { chartDescriptor, chartNode, drawingButton } from './document.js';
 export {

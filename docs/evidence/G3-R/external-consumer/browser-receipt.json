@@ -1,0 +1,26 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "instruments": [
+    "COPPER",
+    "SILVER"
+  ],
+  "separateMounts": true,
+  "isolatedWrites": true,
+  "storageRefusalRecovered": true,
+  "reloadPreserved": true,
+  "legacyKeysPreserved": 5,
+  "remountPassed": true,
+  "canonicalLabelAction": "Mark silver level",
+  "missingGrantRefusedWithoutWrite": true,
+  "independentThemes": [
+    "#1c2b25",
+    "#ffffff"
+  ],
+  "darkButtonContrast": 13.30031677372842,
+  "replayRoundTrip": true,
+  "widths": [
+    768,
+    375
+  ],
+  "pageErrors": []
+}
