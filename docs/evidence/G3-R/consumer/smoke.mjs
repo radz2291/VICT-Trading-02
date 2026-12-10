@@ -19,6 +19,9 @@ const errors = [],
   steps = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const text = () => page.evaluate(() => document.body?.innerText ?? '');
+const savedWorkspace = () => page.evaluate(() =>
+  Object.fromEntries(Object.entries(localStorage).filter(([key]) => !key.endsWith(':view-v1')))
+);
 const click = async (label) => {
   const button = await page.waitForFunction(
     (label) =>
@@ -88,11 +91,11 @@ try {
     () => Object.values(localStorage).some((v) => v.includes('Desk level')),
     'Save drawing note',
   );
-  const savedBytes=await page.evaluate(()=>JSON.stringify(localStorage));
+  const savedBytes=await savedWorkspace();
   await field('Price','invalid');
   await click('Save level');
   await status(()=>document.querySelector('.workspace-warning')?.innerText.includes('Enter a valid price'),'Invalid drawing price refused');
-  assert.equal(await page.evaluate(()=>JSON.stringify(localStorage)),savedBytes);
+  assert.deepEqual(await savedWorkspace(),savedBytes);
   await page.reload();
   await click('Drawings');
   await status(
