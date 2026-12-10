@@ -124,6 +124,7 @@ export function createSimulationController({
   instrument,
   storage,
   namespace,
+  initialMode = 'replay',
   timeframe = '15m',
   replayStart,
   paperStart,
@@ -138,6 +139,7 @@ export function createSimulationController({
     !sourceId ||
     !namespace ||
     !storage ||
+    !modes.includes(initialMode) ||
     !Object.hasOwn(TF_SECONDS, baseTimeframe) ||
     !Object.hasOwn(TF_SECONDS, timeframe) ||
     TF_SECONDS[baseTimeframe] > TF_SECONDS[timeframe] ||
@@ -173,7 +175,8 @@ export function createSimulationController({
 
   const modesState = new Map();
   const listeners = new Set();
-  let mode = 'replay';
+  let mode = initialMode;
+  let revision;
   let disposed = false;
   let pendingQueue = Promise.resolve();
   let snapshot;
@@ -361,42 +364,43 @@ export function createSimulationController({
     };
   }
 
-  render('loading');
-  const ready = (async () => {
+  async function openMode(kind) {
     try {
-      const revision = await dataRevision(sourceBars);
-      if (disposed)
-        return fail('SIMULATION_CLOSED', 'Simulation view was closed');
-      await Promise.all(
-        modes.map(async (kind) => {
-          try {
-            const market = createMarket(kind, revision);
-            modesState.set(kind, market);
-            const result = await load(market);
-            if (!result.ok) market.problem = result;
-          } catch (error) {
-            modesState.set(kind, {
-              problem: fail(
-                'SIMULATION_LOAD_FAILED',
-                error instanceof Error
-                  ? error.message
-                  : 'Could not open simulation'
-              ),
-            });
-          }
-        })
-      );
-      const problem = modesState.get(mode)?.problem;
-      render(problem ? 'failed' : 'ready', problem);
-      return problem ?? ok();
+      const existing = modesState.get(kind);
+      if (!revision)
+        return fail('SIMULATION_LOAD_FAILED', 'Could not pin the fixture');
+      const market = existing?.store ? existing : createMarket(kind, revision);
+      modesState.set(kind, market);
+      const outcome = await load(market);
+      market.problem = outcome.ok ? null : outcome;
+      return outcome.ok ? ok() : outcome;
     } catch (error) {
       const problem = fail(
         'SIMULATION_LOAD_FAILED',
-        error instanceof Error ? error.message : 'Could not pin the fixture'
+        error instanceof Error ? error.message : 'Could not open simulation'
+      );
+      modesState.set(kind, { problem });
+      return problem;
+    }
+  }
+
+  render('loading');
+  const ready = (async () => {
+    try {
+      revision = await dataRevision(sourceBars);
+    } catch {
+      const problem = fail(
+        'SIMULATION_LOAD_FAILED',
+        'Could not pin the fixture'
       );
       render('failed', problem);
       return problem;
     }
+    if (disposed)
+      return fail('SIMULATION_CLOSED', 'Simulation view was closed');
+    const outcome = await openMode(mode);
+    render(outcome.ok ? 'ready' : 'failed', outcome.ok ? null : outcome);
+    return outcome;
   })();
 
   function enqueue(job) {
@@ -497,11 +501,7 @@ export function createSimulationController({
             'Choose simulated replay or paper'
           );
         mode = next;
-        const market = modesState.get(mode);
-        const result = market?.store ? await load(market) : market?.problem;
-        const outcome =
-          result ??
-          fail('SIMULATION_UNAVAILABLE', 'The simulation is unavailable');
+        const outcome = await openMode(mode);
         render(outcome.ok ? 'ready' : 'failed', outcome.ok ? null : outcome);
         return outcome;
       });

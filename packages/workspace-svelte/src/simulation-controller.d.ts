@@ -33,6 +33,7 @@ export interface SimulationControllerOptions {
   instrument: WorkspaceInstrument;
   storage: WorkspaceOptions['storage'];
   namespace: string;
+  initialMode?: WorkspaceSimulationMode;
   timeframe?: Timeframe;
   /** Seed only for a new simulation replay bound to this instrument and timeframe. */
   replayStart?: number;

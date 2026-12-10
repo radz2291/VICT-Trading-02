@@ -248,3 +248,36 @@ test('restoring a damaged replay ledger fails closed and leaves the paper ledger
   assert.equal(restored.snapshot().state.asOf, 2700);
   restored.dispose();
 });
+
+test('opening paper only never reads or writes replay keys until a deliberate mode switch', async () => {
+  const { open, storage } = fixture();
+  const accesses = [];
+  const traced = {
+    getItem(key) {
+      accesses.push(key);
+      return storage.getItem(key);
+    },
+    setItem(key, bytes) {
+      accesses.push(key);
+      storage.setItem(key, bytes);
+    },
+    removeItem(key) {
+      accesses.push(key);
+      storage.removeItem(key);
+    },
+  };
+  const controller = open({ initialMode: 'paper', storage: traced });
+  await passes(controller.ready);
+  assert.equal(controller.snapshot().state.scope.mode, 'paper');
+  assert(accesses.length > 0);
+  const scopeOf = (key) => JSON.parse(key.replace(/:start$/, ''))[2].mode;
+  assert(accesses.every((key) => scopeOf(key) === 'paper'));
+  await passes(controller.note('Paper account only'));
+  assert(accesses.every((key) => scopeOf(key) === 'paper'));
+  accesses.length = 0;
+  await passes(controller.setMode('replay'));
+  assert.equal(controller.snapshot().state.scope.mode, 'replay');
+  assert(accesses.length > 0);
+  assert(accesses.every((key) => scopeOf(key) === 'replay'));
+  controller.dispose();
+});
