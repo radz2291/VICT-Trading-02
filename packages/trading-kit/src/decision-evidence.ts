@@ -41,7 +41,8 @@ export interface DecisionEvidenceReceipt {
 	kind: 'submit' | 'advance' | 'finish' | 'rule-idle';
 	reason: string;
 	ruleRevision?: RunIdentity;
-	orders: readonly { id: string; commandId: string; status: string; origin: 'manual' | 'rule' }[];
+	orders: readonly { id: string; commandId: string; status: string;
+		origin: 'manual' | 'rule'; signalBarTime: number }[];
 	fills: readonly unknown[];
 }
 
@@ -266,12 +267,13 @@ function validCommand(value: unknown): value is DecisionEvidenceCommand {
 }
 
 function orderAdmission(
-	receipt: DecisionEvidenceReceipt, origin: 'manual' | 'rule'
+	receipt: DecisionEvidenceReceipt, origin: 'manual' | 'rule', signalBarTime: number | undefined
 ): string | null {
 	if (receipt.reason !== 'order-queued' || receipt.orders.length !== 1 || receipt.fills.length !== 0) return null;
 	const [order] = receipt.orders;
 	return isRecord(order) && nonempty(order.id) && order.commandId === receipt.commandId &&
-		order.status === 'pending' && order.origin === origin ? order.id : null;
+		order.status === 'pending' && order.origin === origin &&
+		order.signalBarTime === signalBarTime ? order.id : null;
 }
 
 async function matchingRuleRun(
@@ -486,6 +488,12 @@ export function createDecisionEvidenceStore<
 					const captured = capture(ledger.state);
 					if (!captured.ok) return captured;
 					let context = captured.value;
+					if (decision) {
+						const last = context.bars.at(-1);
+						if (!last || last.time + TF_SECONDS[context.scope.timeframe] !== context.asOf) {
+							return refuse('INVALID_CONTEXT', 'A decision that can queue an order requires the candle closed at its clock');
+						}
+					}
 					if (command.kind === 'rule') {
 						try {
 							const revision = await scriptRevision(command.scriptSource);
@@ -544,7 +552,7 @@ export function createDecisionEvidenceStore<
 						throw Error('An idle rule cannot queue or fill an order');
 					}
 					if (pending.decision && !idleRule) {
-						const orderId = orderAdmission(receipt, isRule ? 'rule' : 'manual');
+						const orderId = orderAdmission(receipt, isRule ? 'rule' : 'manual', pending.context.bars.at(-1)?.time);
 						if (!orderId) throw Error('Invalid order admission');
 						const record: DecisionEvidenceRecord = {
 							...pending.decision, id: command.id, orderId,
