@@ -130,6 +130,7 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks,
 	let downX = 0;
 	let downY = 0;
 	let downOnLevel = false;
+	let pickingCandle = false;
 
 	function levelAtY(y: number): string | null {
 		let bestId: string | null = null;
@@ -153,7 +154,8 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks,
 		downX = e.clientX - rect.left;
 		downY = e.clientY - rect.top;
 		dragMoved = false;
-		dragId = levelAtY(downY);
+		pickingCandle = cb.isPickingCandle?.() ?? false;
+		dragId = pickingCandle ? null : levelAtY(downY);
 		downOnLevel = dragId !== null;
 		if (dragId !== null) {
 			const entry = drawn.get(dragId);
@@ -195,6 +197,17 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks,
 		pointer = null;
 		const rect = host.container.getBoundingClientRect();
 		const y = e.clientY - rect.top;
+		if (pickingCandle) {
+			const x = e.clientX - rect.left - chart.priceScale('left').width();
+			const timeScale = chart.timeScale();
+			if (!dragMoved && e.button === 0 && y >= 0 && y < chart.panes()[0].getHeight() &&
+				x >= 0 && x < timeScale.width()) {
+				const time = timeScale.coordinateToTime(x);
+				if (typeof time === 'number' && data.some((bar) => bar.time === time))
+					cb.onPickCandle?.(time);
+			}
+			return;
+		}
 		if (dragId !== null) {
 			chart.applyOptions({ handleScroll: true });
 			const entry = drawn.get(dragId);
@@ -272,7 +285,9 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks,
 			existing.dead = true;
 		}
 		const def =
-			spec.kind === 'area'
+			spec.markersOnly
+				? LineSeries
+				: spec.kind === 'area'
 				? AreaSeries
 				: spec.kind === 'histogram'
 					? HistogramSeries
@@ -280,6 +295,13 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks,
 		const options: Record<string, unknown> = {};
 		Object.assign(options, overlayColor(spec));
 		if (spec.lineWidth) options.lineWidth = spec.lineWidth;
+		if (spec.markersOnly)
+			Object.assign(options, {
+				lineVisible: false,
+				lastValueVisible: false,
+				priceLineVisible: false,
+				crosshairMarkerVisible: false,
+			});
 		if (spec.pane === 'sub') options.priceScaleId = ''; // forces a separate scale inside the lower pane
 		const s = (
 			spec.pane === 'sub'
@@ -473,10 +495,14 @@ export function createLwcChart(host: ChartHost, bars: Bar[], cb: ChartCallbacks,
 			host.container.removeEventListener('pointercancel', cancelPointer);
 			host.container.removeEventListener('lostpointercapture', cancelPointer);
 			host.container.removeEventListener('pointerleave', leave);
+			if (cb.onVisibleRangeChange)
+				chart.timeScale().unsubscribeVisibleTimeRangeChange(cb.onVisibleRangeChange);
 			chart.remove();
 		}
 	};
 	applyPresentation(presentation);
 	controller.setData(bars);
+	if (cb.onVisibleRangeChange)
+		chart.timeScale().subscribeVisibleTimeRangeChange(cb.onVisibleRangeChange);
 	return controller;
 }

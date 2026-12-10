@@ -1,6 +1,6 @@
 {
   "name": "@vict-trading/trading-kit",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Headless trading kit for clock-capped market data, replay, script backtests, deterministic simulation and durable decision evidence over consumer-supplied ports.",
   "type": "module",
   "main": "./dist/index.js",

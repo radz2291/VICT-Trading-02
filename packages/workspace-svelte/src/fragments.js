@@ -12,6 +12,11 @@ const definitions = {
   drawings: 'workspace.inspect',
   replay: 'workspace.inspect',
   scripts: 'workspace.inspect',
+  appearance: 'workspace.inspect',
+  theme: 'workspace.configure',
+  layout: 'workspace.configure',
+  chartLink: 'workspace.inspect',
+  copyChartLink: 'workspace.inspect',
   close: 'workspace.inspect',
   draw: 'workspace.draw',
   addLevel: 'workspace.draw',
@@ -21,6 +26,10 @@ const definitions = {
   undo: 'workspace.draw',
   redo: 'workspace.draw',
   startReplay: 'workspace.replay',
+  pickCandle: 'workspace.replay',
+  candlePicked: 'workspace.replay',
+  replayDay: 'workspace.replay',
+  replayCandle: 'workspace.replay',
   step: 'workspace.replay',
   play: 'workspace.replay',
   pause: 'workspace.replay',
@@ -162,6 +171,7 @@ export function workspaceDocuments() {
       button('replay', 'Replay'),
       button('scripts', 'Scripts'),
       button('simulation', 'Simulation'),
+      button('appearance', 'View settings'),
     ]),
     ...simulationDocuments({fragment,binding,actionId,drawButton:drawingButton,chartNode,literal}),
     fragment('drawing', [
@@ -171,12 +181,12 @@ export function workspaceDocuments() {
       button('redo', 'Redo', 'redo', '', 'noRedo'),
     ]),
     fragment('pricechart', [
-      chartNode('candles', 'Market candles', {
-        invokeAction: {
-          actionId: actionId('draw'),
-          input: { value: ref('$output') },
-        },
-      }),
+      chartNode('candles', 'Market candles',
+        { invokeAction: { actionId: actionId('draw'), input: { value: ref('$output') } } },
+        {
+          enabled: binding('pickingCandle', 'boolean'),
+          output: { invokeAction: { actionId: actionId('candlePicked'), input: { value: ref('$output') } } },
+        }),
     ]),
     fragment('closepanel', [button('close', 'Close panel')]),
     fragment('levels', [
@@ -187,6 +197,13 @@ export function workspaceDocuments() {
       button('removeLevel', 'Remove level'),
     ]),
     fragment('start', [button('startReplay', 'Start replay')]),
+    fragment('pickcandle', [button('pickCandle', 'Pick a candle', 'pickCandle', '', 'pickingCandle')]),
+    fragment('replaydays', [select('replayDay', 'replayDay', 'day', 'days')]),
+    fragment('replaycandles', [select('replayCandle', 'replayCandle', 'replayCandle', 'replayCandles')]),
+    fragment('theme', [select('theme', 'theme', 'theme', 'themes')]),
+    fragment('layout', [select('layout', 'layout', 'layout', 'layouts')]),
+    fragment('chartlink', [button('chartLink', 'Get chart link')]),
+    fragment('copychartlink', [button('copyChartLink', 'Copy link')]),
     fragment('replaytools', [
       button('step', 'Step'),
       button('play', 'Play'),

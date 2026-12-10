@@ -6,10 +6,13 @@
   import ChartScope from './ChartScope.svelte';
   import Fragment from './Fragment.svelte';
   import SimulationDesk from './SimulationDesk.svelte';
+  import ScriptRunDetails from './ScriptRunDetails.svelte';
   import {compileWorkspace,workspaceDocuments,workspacePermissions} from './fragments.js';
   import {createWorkspaceDispatch} from './commands.js';
   import {createWorkspaceController} from './workspace-controller.js';
   import {createScriptController} from './script-controller.js';
+  import {createWorkspacePreferences} from './preferences.js';
+  import {sameChartContext} from './view.js';
   import './workspace.css';
 
   let {config}=$props();
@@ -18,11 +21,18 @@
   const documents=workspaceDocuments();
   const plan=compileWorkspace(settings.configureDocuments?.(documents) ?? documents);
   const canEditScripts=(settings.permissions??workspacePermissions).includes('scripts.write');
+  const preferences=createWorkspacePreferences(settings);
+  const appearance=preferences.appearance();
   let workspace=$state.raw(), scripts=$state.raw(), market=$state.raw(), library=$state.raw(), dispatcher;
   let panel=$state(''), note=$state(''), price=$state(''), replayTime=$state(''), inputs=$state('{}'), range=$state('200');
-  let warning=$state(''), problem=$state(''), comparisonId=$state('');
+  let warning=$state(appearance.message??''), problem=$state(''), comparisonId=$state('');
+  let pickingCandle=$state(false), pickedCandle=$state(null), replayDay=$state('');
+  let theme=$state(appearance.theme), layout=$state(appearance.layout), chartUrl=$state(''), linkCopied=$state(false);
   const number=(value,digits=2)=>Number.isFinite(value)?value.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits}):'—';
   const utc=value=>Number.isFinite(value)?new Date(value*1000).toISOString().slice(0,16).replace('T',' ')+' UTC':'—';
+  const dayId=value=>new Date(value*1000).toISOString().slice(0,10);
+  const dateLabel=new Intl.DateTimeFormat('en-GB',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+  const timeLabel=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'});
   const accepted=()=>({ok:true});
   const refused=(message)=>({ok:false,code:'INVALID_INPUT',message});
   const openPanel=async name=>{
@@ -30,7 +40,9 @@
       const saved=await dispatcher.execute('trading.savescript',{value:''});
       if(!saved.ok)return saved;
     }
-    panel=panel===name?'':name;return accepted();
+    panel=panel===name?'':name;
+    if(panel!=='Replay')pickingCandle=false;
+    return accepted();
   };
   const option=(value,label)=>({value:String(value),label});
   const formatValue=value=>value==null?'—':typeof value==='object'?JSON.stringify(value):String(value);
@@ -38,6 +50,13 @@
   const bars=$derived(market?.frame?.bars ?? []);
   const candle=$derived(bars.at(-1));
   const run=$derived(library?.selectedRun);
+  const availableDays=$derived.by(()=>{
+    if(panel!=='Replay'||market?.mode!=='current')return [];
+    return [...new Set(bars.map(bar=>dayId(bar.time)))].reverse().map(day=>option(day,dateLabel.format(new Date(day))));
+  });
+  const dayCandles=$derived(
+    replayDay ? bars.filter(bar=>dayId(bar.time)===replayDay).map(bar=>option(bar.time,timeLabel.format(bar.time*1000)+' UTC')) : []
+  );
   const view=$derived({
     symbol:market?.symbol??'',instruments:settings.instruments.map(item=>option(item.symbol,item.symbol)),
     tf0:market?.timeframe==='15m',tf1:market?.timeframe==='1h',tf2:market?.timeframe==='4h',
@@ -48,7 +67,10 @@
     runId:run?.id??'',runs:(library?.runs??[]).map(v=>option(v.id,v.draftName+' · '+v.shortId)),
     plot:library?.activePlot??'',plots:(library?.plotNames??[]).map(v=>option(v,v)),
     comparisons:(library?.runs??[]).filter(v=>v.id!==run?.id).map(v=>option(v.id,v.draftName+' · '+v.shortId)),compareId:comparisonId||'Compare with…',
-    running:!!library?.running
+    running:!!library?.running,
+    pickingCandle,day:replayDay||'Choose a date',days:availableDays,replayCandle:pickedCandle===null?'Choose a time':String(pickedCandle),replayCandles:dayCandles,
+    theme,layout,themes:[option('light','Light'),option('dark','Dark')],
+    layouts:[option('side','Beside the chart'),option('below','Below the chart')],
   });
   $effect(()=>{
     const level=market?.selectedLevel;
@@ -64,18 +86,80 @@
     return workspace.editLevel(Number(price),note);
   }
   function startReplay(){
-    if(!replayTime.trim()) return workspace.startReplay();
+    if(pickedCandle!==null) return workspace.startReplayFromCandle(pickedCandle);
+    if(!replayTime.trim()) return bars.length
+      ? workspace.startReplayFromCandle(bars[0].time)
+      : refused('No complete candles are available for this market and timeframe.');
     const seconds=Date.parse(replayTime.trim().replace(' ','T').replace(/Z$/,'')+'Z')/1000;
     if(!Number.isFinite(seconds)) return refused('Enter a UTC date and time, such as 2026-01-07 12:00.');
     return workspace.startReplay(seconds);
   }
+  function clearReplayChoice(){
+    pickingCandle=false;
+    pickedCandle=null;
+    replayDay='';
+    replayTime='';
+    chartUrl='';
+  }
+  async function setMarket(change){
+    const outcome=await change();
+    if(outcome.ok)clearReplayChoice();
+    return outcome;
+  }
+  function chooseReplayCandle(time){
+    if(market.mode!=='current'||!bars.some(bar=>bar.time===time))
+      return refused('Choose a complete candle from the current chart.');
+    pickedCandle=time;
+    replayDay=dayId(time);
+    replayTime='';
+    pickingCandle=false;
+    return accepted();
+  }
+  function chartCandlePicked(encoded){
+    let choice;
+    try { choice=JSON.parse(encoded); } catch { return refused('Choose a candle on the current chart.'); }
+    if (!pickingCandle || !sameChartContext(choice,workspace.snapshot().frame))
+      return refused('The chart changed. Pick a candle from the displayed chart.');
+    return chooseReplayCandle(choice.openTime);
+  }
+  function chooseReplayDay(day){
+    const first=bars.find(bar=>dayId(bar.time)===day);
+    return first ? chooseReplayCandle(first.time) : refused('Choose an available date.');
+  }
+  function setAppearance(field,value,allowed){
+    if(!allowed.includes(value))return refused('Choose an available '+field+'.');
+    const outcome=preferences.setAppearance(field,value);
+    if(outcome.ok){
+      if(field==='theme')theme=value;
+      else layout=value;
+    }
+    return outcome;
+  }
+  function createChartLink(){
+    const link=workspace.view.captureLink();
+    if(market.mode!=='current'||!link?.range||!settings.chartLinkUrl)
+      return refused('Open the current chart to get a chart link.');
+    chartUrl=settings.chartLinkUrl(link);
+    linkCopied=false;
+    return accepted();
+  }
+  async function copyChartLink(){
+    try { await navigator.clipboard.writeText(chartUrl); }
+    catch { return refused('Copy the link from the Chart URL field.'); }
+    linkCopied=true;
+    return accepted();
+  }
   function handlers(){
     const methods={
-      instrument:v=>workspace.setSymbol(v),timeframe:v=>workspace.setTimeframe(v),
-      drawings:()=>openPanel('Drawings'),replay:()=>openPanel('Replay'),scripts:()=>openPanel('Scripts'),simulation:()=>openPanel('Simulation'),close:()=>openPanel(''),
+      instrument:v=>setMarket(()=>workspace.setSymbol(v)),timeframe:v=>setMarket(()=>workspace.setTimeframe(v)),
+      drawings:()=>openPanel('Drawings'),replay:()=>openPanel('Replay'),scripts:()=>openPanel('Scripts'),simulation:()=>openPanel('Simulation'),appearance:()=>openPanel('View settings'),close:()=>openPanel(''),
+      theme:v=>setAppearance('theme',v,['light','dark']),layout:v=>setAppearance('layout',v,['side','below']),
+      chartLink:createChartLink,copyChartLink,
       draw:v=>workspace.draw(v),addLevel:()=>workspace.addLevel(),selectLevel,saveLevel,removeLevel:()=>workspace.removeLevel(),
       undo:()=>workspace.undo(),redo:()=>workspace.redo(),
-      startReplay,step:()=>workspace.stepReplay(),play:()=>workspace.playReplay(),pause:()=>workspace.pauseReplay(),
+      pickCandle:()=>{pickingCandle=true;return accepted()},
+      candlePicked:chartCandlePicked,replayDay:chooseReplayDay,replayCandle:v=>chooseReplayCandle(Number(v)),
+      startReplay:()=>setMarket(startReplay),step:()=>workspace.stepReplay(),play:()=>workspace.playReplay(),pause:()=>workspace.pauseReplay(),
       reset:()=>workspace.resetReplay(),restore:()=>workspace.restoreReplay(),current:()=>workspace.returnToCurrent(),
       template:v=>scripts.add(v),selectDraft:v=>library.dirty&&!canEditScripts?{ok:false,code:'DATA_UNAUTHORIZED',message:'Saving the draft requires scripts.write.'}:scripts.selectDraft(v),saveScript:()=>scripts.save(),removeScript:()=>scripts.remove(),
       run:()=>library.dirty&&!canEditScripts?{ok:false,code:'DATA_UNAUTHORIZED',message:'Saving the draft requires scripts.write.'}:scripts.run({inputs,rangeBars:Number(range)}),selectRun:v=>scripts.selectRun(v),selectPlot:v=>scripts.selectPlot(v),
@@ -95,8 +179,18 @@
       }});
       unsubMarket=workspace.subscribe(value=>{market=value});
       unsubScripts=scripts.subscribe(value=>{library=value});
-      Promise.all([workspace.ready,scripts.ready]).then(results=>{
-        if(alive) for(const result of results) if(result?.ok===false)warning=result.message||result.code;
+      Promise.all([workspace.ready,scripts.ready]).then(async results=>{
+        if(!alive)return;
+        for(const result of results) if(result?.ok===false) warning=result.message||result.code;
+        if(settings.initialChartLink && results[0]?.ok) {
+          const link=settings.initialChartLink;
+          const symbol=await dispatch('trading.instrument',{value:link.symbol});
+          if(!alive)return;
+          const timeframe=symbol.ok && await dispatch('trading.timeframe',{value:link.timeframe});
+          if(!alive)return;
+          if(!timeframe?.ok||!workspace.view.restoreLink(link))
+            warning='This chart link does not match the available market data.';
+        }
       }).catch(error=>{if(alive)warning=error.message});
     }catch(error){problem=error.message;}
     return ()=>{alive=false;dispatcher?.dispose();unsubMarket?.();unsubScripts?.();scripts?.dispose();workspace?.dispose()};
@@ -105,14 +199,21 @@
   function changeText(field,value){
     if(field==='Price')price=value;
     if(field==='Note')note=value;
-    if(field==='Start time (UTC)')replayTime=value;
+    if(field==='Start time (UTC)'){
+      replayTime=value;
+      pickedCandle=null;
+      replayDay='';
+      pickingCandle=false;
+    }
     if(field==='Name'&&canEditScripts)scripts.edit({name:value});
     if(field==='Source'&&canEditScripts)scripts.edit({source:value});
     if(field==='Inputs')inputs=value;
     if(field==='Bars')range=value;
   }
   function handleKey(event){
-    if(event.key==='Escape' && panel && !document.querySelector('[data-select-content][data-state="open"]')){
+    if(event.key==='Escape' && pickingCandle && !document.querySelector('[data-select-content][data-state="open"]')){
+      pickingCandle=false;
+    }else if(event.key==='Escape' && panel && !document.querySelector('[data-select-content][data-state="open"]')){
       void dispatch('trading.close',{value:''});
     }
   }
@@ -125,7 +226,7 @@
   <FormField formId={uid} field={{name:label,label,widget}} text={text??''} checked={false} disabled={['Name','Source'].includes(label)&&!canEditScripts} onText={changeText} onChecked={()=>{}}/>
 {/snippet}
 
-<section class="trading-workspace" class:theme-dark={settings.theme==='dark'} class:below={settings.layout==='below'} data-timeframe={market?.timeframe} aria-label={settings.title??'Trading workspace'} onkeydown={handleKey}>
+<section class="trading-workspace" class:theme-dark={theme==='dark'} class:below={layout==='below'} data-timeframe={market?.timeframe} aria-label={settings.title??'Trading workspace'} onkeydown={handleKey}>
   <ControlScope>
     <header class="workspace-mast">
       <div class="workspace-title"><span class="vict-wordmark">VICT</span><h1>{settings.title??'Trading workspace'}</h1></div>
@@ -136,7 +237,7 @@
     {:else if !workspace || !market}
       <p role="status">Loading workspace…</p>
     {:else}
-      <ChartScope view={workspace.view}>
+      <ChartScope view={workspace.view} {preferences}>
         <div class="workspace-content">
           <section class="market-strip" aria-label="Market and tools">
             <div class="market-picker"><div class="instrument-picker">{@render controls('instrument')}</div><div class="timeframe-picker">{@render controls('timeframes')}</div></div>
@@ -145,6 +246,7 @@
           {#if panel==='Simulation'}
             {#key JSON.stringify([market.symbol,market.timeframe])}
               <SimulationDesk {plan} config={settings} {instrument} timeframe={market.timeframe}
+                drafts={library?.drafts ?? []}
                 replayStart={market.mode==='replay'?market.instant:settings.simulation?.replayStart}
                 close={()=>dispatch('trading.close',{value:''})}/>
             {/key}
@@ -177,11 +279,43 @@
                     <div class="session-time"><span class="section-label">Replay clock</span><strong>{utc(market.instant)}</strong></div>
                     {@render controls('replaytools')}
                   {:else}
-                    <p>Step through complete candles from a historical starting point.</p>
-                    {@render field('Start time (UTC)',replayTime)}
-                    <small>Available {utc(market.start)} – {utc(market.horizon)}</small>
+                    <p>Pick a candle to start replay when it closes.</p>
+                    {@render controls('pickcandle')}
+                    {#if pickingCandle}<p role="status">Click a candle on the chart, or choose a date below.</p>{/if}
+                    <div class="replay-date-picker" role="group" aria-label="Choose a candle by date">
+                      <div role="group" aria-label="Candle date">
+                        <span class="section-label">Candle date</span>
+                        {@render controls('replaydays')}
+                      </div>
+                      {#if replayDay}
+                        <div role="group" aria-label="Candle time">
+                          <span class="section-label">Candle time</span>
+                          {@render controls('replaycandles')}
+                        </div>
+                      {/if}
+                    </div>
+                    {#if pickedCandle!==null}
+                      <p role="status" data-replay-selection>Selected candle · {utc(pickedCandle)}</p>
+                    {:else if !replayTime.trim()}
+                      <small>Start replay without a selection to begin at the earliest complete candle.</small>
+                    {/if}
                     {@render controls('start')}
+                    <details><summary>Enter a specific UTC time</summary>
+                      {@render field('Start time (UTC)',replayTime)}
+                      <small>Available {utc(market.start)} – {utc(market.horizon)}</small>
+                    </details>
                     {@render controls('restore')}
+                  {/if}
+                {:else if panel==='View settings'}
+                  <div role="group" aria-label="Theme"><span class="section-label">Theme</span>{@render controls('theme')}</div>
+                  <div role="group" aria-label="Panel position"><span class="section-label">Panel position</span>{@render controls('layout')}</div>
+                  {#if settings.chartLinkUrl && market.mode==='current'}
+                    {@render controls('chartlink')}
+                    {#if chartUrl}
+                      <label>Chart URL<input class="vict-input chart-url" value={chartUrl} readonly onclick={event=>event.currentTarget.select()}/></label>
+                      {@render controls('copychartlink')}
+                      {#if linkCopied}<span role="status">Link copied</span>{/if}
+                    {/if}
                   {/if}
                 {:else if panel==='Scripts' && library}
                   {@render controls('templates')}
@@ -204,6 +338,7 @@
                       {#if typeof value==='number'}<div><dt>{key.replace(/([A-Z])/g,' $1')}</dt><dd>{number(value,Number.isInteger(value)?0:2)}</dd></div>{/if}
                     {/each}</dl>{/if}
                     {#if library.plotNames?.length}{@render controls('plots')}{/if}
+                    <ScriptRunDetails {run}/>
                     <details><summary>Run assumptions</summary><dl class="compare-rows">
                       <dt>Range (UTC)</dt><dd>{utc(run.fromTime)} – {utc(run.toTime)}</dd>
                       <dt>Inputs</dt><dd>{formatValue(run.inputs)}</dd>

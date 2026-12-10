@@ -65,6 +65,8 @@ export interface OverlaySpec {
 	pane: 'price' | 'sub';
 	color?: string;
 	lineWidth?: number;
+	/** Use candle-aligned points to position markers without drawing a series line. */
+	markersOnly?: boolean;
 }
 
 export interface OverlayHandle {
@@ -105,6 +107,10 @@ export interface ChartController {
 
 export interface ChartCallbacks {
 	onCrosshairMove(read: CrosshairRead | null): void;
+	/** During candle selection, a short press selects a time instead of drawing. */
+	isPickingCandle?(): boolean;
+	onPickCandle?(openTime: number): void;
+	onVisibleRangeChange?(): void;
 	/** User clicked empty chart space (small movement) → create a level at that price. */
 	onCreateAtPrice(price: number): void;
 	/** User clicked/pressed on an existing level → select it. */

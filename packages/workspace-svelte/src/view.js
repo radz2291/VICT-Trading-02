@@ -1,6 +1,7 @@
 import { writable } from 'svelte/store';
 
 export const chartScope = Symbol('VICT trading chart view');
+export const chartPreferencesScope = Symbol('VICT trading chart preferences');
 
 export function sameChartContext(a, b) {
   return (
@@ -76,11 +77,13 @@ export function createChartView(initialFrame) {
       const { bars } = active.frame();
       if (
         !bars.length ||
-        bars[0].time > range.to ||
-        bars[bars.length - 1].time < range.from
+        Math.max(range.from, bars[0].time) >= Math.min(range.to, bars.at(-1).time)
       )
         return false;
-      active.controller.setVisibleRange(range);
+      active.controller.setVisibleRange({
+        from: Math.max(range.from, bars[0].time),
+        to: Math.min(range.to, bars.at(-1).time),
+      });
       return true;
     },
   };

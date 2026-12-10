@@ -1,23 +1,6 @@
 import { mount } from 'svelte';
-import { TradingWorkspace } from '@vict-trading/workspace-svelte';
-import { instruments } from './fixtures.js';
+import App from './App.svelte';
 
-const storage = {
-  getItem: (key) => localStorage.getItem(key),
-  setItem: (key, value) => localStorage.setItem(key, value),
-  removeItem: (key) => localStorage.removeItem(key),
-};
-mount(TradingWorkspace, {
+mount(App, {
   target: document.getElementById('app'),
-  props: {
-    config: {
-      title: 'Trading workspace',
-      sourceLabel: 'Generated data',
-      namespace: 'vict.trading.workspace.v1',
-      instruments,
-      storage,
-      initialSymbol: 'XAUUSD',
-      initialTimeframe: '15m',
-    },
-  },
 });

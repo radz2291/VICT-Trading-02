@@ -103,6 +103,8 @@ try {
   );
   await click('Close panel');
   await click('Replay');
+  const advancedReplayTime = await page.$('aside[aria-label="Replay tools"] details summary');
+  if (advancedReplayTime) await advancedReplayTime.click();
   await field('Start time (UTC)', '2026-01-08 12:00');
   await click('Start replay');
   await status(

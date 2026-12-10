@@ -65,6 +65,7 @@ export declare function chartNode(
   id: string,
   label: string,
   drawingIntent?: UiOutputBinding,
+  selection?: { enabled: UiExpression; output: UiOutputBinding },
 ): UiNode;
 export declare function drawingButton(
   id: string,
@@ -91,6 +92,8 @@ export interface TradingWorkspaceConfig extends WorkspaceOptions {
   sourceLabel?: string;
   layout?: 'side' | 'below';
   theme?: 'light' | 'dark';
+  initialChartLink?: ChartLink;
+  chartLinkUrl?: (link: ChartLink) => string;
   permissions?: string[];
   fill?: import('@vict-trading/trading-kit').FillAssumptions;
   simulation?: { replayStart?: number; paperStart?: number };

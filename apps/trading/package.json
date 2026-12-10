@@ -9,9 +9,9 @@
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
-    "@vict-trading/chart-workspace": "file:../../packages/chart-workspace/vict-trading-chart-workspace-0.2.0.tgz",
-    "@vict-trading/trading-kit": "file:../../packages/trading-kit/vict-trading-trading-kit-0.4.0.tgz",
-    "@vict-trading/workspace-svelte": "file:../../packages/workspace-svelte/vict-trading-workspace-svelte-0.3.0.tgz",
+    "@vict-trading/chart-workspace": "file:../../packages/chart-workspace/vict-trading-chart-workspace-0.2.1.tgz",
+    "@vict-trading/trading-kit": "file:../../packages/trading-kit/vict-trading-trading-kit-0.4.1.tgz",
+    "@vict-trading/workspace-svelte": "file:../../packages/workspace-svelte/vict-trading-workspace-svelte-0.3.1.tgz",
     "@victframework/application": "file:../../docs/evidence/G3-R/foundry/fixture/vendor/victframework-application-0.4.0-rc.1.tgz",
     "@victframework/contracts": "file:../../docs/evidence/G3-R/foundry/fixture/vendor/victframework-contracts-0.4.0-rc.1.tgz",
     "@victframework/ui": "file:../../docs/evidence/G3-R/foundry/fixture/vendor/victframework-ui-0.4.0-rc.1.tgz",

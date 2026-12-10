@@ -1,6 +1,6 @@
 # VICT Trading
 
-Open **Simulation** and choose **Replay simulation** for historical practice or **Paper simulation** for a separate generated-fixture account. Each account advances one complete candle at a time. Set quantity, stop and target for a manual ticket, take or decline a detected opportunity, record an observation, or run a bounded mechanical rule. Account activity shows the actual simulated orders, fills, costs and decision history. The two clocks and accounts restore separately on reload.
+Open **Simulation** and choose **Replay simulation** for historical practice or **Paper simulation** for a separate generated-fixture account. To start a new simulated replay at a specific candle, choose the candle and start replay before opening Simulation. In either simulation, set quantity, stop and target for a manual ticket, take or decline a detected opportunity, record an observation, or run a bounded mechanical rule. Save rule text or select a saved Scripts draft and choose whether to run it on demand or after each deliberate candle advance. Finish a session to start another and reopen completed sessions from the session selector. Replay and paper retain their own clocks and history.
 
 Run from `apps/trading` on Node 22.23.5 and npm 10.9.9.
 
@@ -10,9 +10,9 @@ npm.cmd run build
 npm.cmd run preview -- --port 4279 --strictPort
 ```
 
-Open the loopback URL printed by Vite. The chart opens with XAUUSD. Choose EURUSD from the instrument selector or use the 15m, 1h and 4h controls. Add a level at the most recent visible close, or create and move levels on the chart. Drawings opens the price and note editor. Replay accepts an optional UTC start, followed by step, play, pause, reset and return-to-current controls. Scripts includes indicator templates, editable JavaScript drafts, bounded backtests, plots, fills, assumptions and run comparison.
+Open the loopback URL printed by Vite. The chart opens with XAUUSD. Choose EURUSD from the instrument selector or use the 15m, 1h and 4h controls. Add a level at the most recent visible close, or create and move levels on the chart. **Drawings** opens the price and note editor. In **Replay**, use **Pick a candle** and click the chart, or choose a date and candle time from the lists. **Start replay** starts at the selected candle’s close. Drawings and undo/redo work during replay. **Scripts** includes editable indicators, saved plots and signals, and bounded backtests with fills, unfilled orders and an equity curve.
 
-The consumer injects two generated datasets, local Web Storage, a namespace, labels and default market. It persists fresh workspace data under `vict.trading.workspace.v1`. It does not load, rewrite or migrate the older host's storage keys. The package-owned chart and trading-kit controllers handle rendering, time aggregation, replay visibility, script/run identity and persistence semantics.
+Use **View settings** to change the theme or position of the tool panel, or copy the current chart’s market, timeframe and visible range as a link. Your chart viewport restores after reload. **Primary workspace** and **Comparison workspace** each have their own settings, drawings, scripts and sessions. The consumer injects generated data and Web Storage. The packages handle chart coordination, time aggregation, replay visibility, script/run identity and simulation persistence.
 
 To mount the installed presentation in another Svelte app:
 

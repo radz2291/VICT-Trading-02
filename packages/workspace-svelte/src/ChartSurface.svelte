@@ -4,17 +4,18 @@
     createChart,
     defaultChartPresentation,
   } from '@vict-trading/chart-workspace';
-  import { chartScope, sameChartContext } from './view.js';
+  import { chartScope, chartPreferencesScope, sameChartContext } from './view.js';
 
   let { props, presentation, io } = $props();
   const getView = getContext(chartScope);
+  const getPreferences = getContext(chartPreferencesScope);
   let plot = $state();
   let readout = $state('');
   let market = $state('');
   let levelCount = $state(0),
     markerCount = $state(0);
   let lastBarTime = $state();
-  let visibleEnd = $state();
+  let visibleRange = $state.raw();
 
   $effect(() => {
     if (!plot) return;
@@ -26,7 +27,8 @@
 
   function mountChart(container, view) {
     let current,
-      layers = [];
+      layers = [],
+      pendingRange;
     const emit = (fields) => {
       if (!current) return;
       const { symbol, timeframe, contextId } = current;
@@ -35,7 +37,23 @@
         JSON.stringify({ symbol, timeframe, contextId, ...fields }),
       );
     };
+    const preferences = getPreferences?.();
     const controller = createChart({ container }, [], {
+      isPickingCandle: () => !!props.pickCandle,
+      onPickCandle(openTime) {
+        if (!current) return;
+        const { symbol, timeframe, contextId } = current;
+        io?.emit('candlePicked', JSON.stringify({ symbol, timeframe, contextId, openTime }));
+      },
+      onVisibleRangeChange() {
+        if (pendingRange !== undefined) cancelAnimationFrame(pendingRange);
+        pendingRange = requestAnimationFrame(() => {
+          pendingRange = undefined;
+          const link = view.captureLink();
+          visibleRange = link?.range;
+          if (link && preferences) preferences.saveViewport(link);
+        });
+      },
       onCrosshairMove(read) {
         const bar = read?.bar;
         if (!bar || !current) {
@@ -105,7 +123,8 @@
         (frame.bars.length ? '' : ' · No bars available');
       const changed = !sameChartContext(previous, frame);
       const range =
-        previous?.symbol === frame.symbol ? controller.visibleRange() : null;
+        previous?.symbol === frame.symbol && previous.timeframe === frame.timeframe
+          ? controller.visibleRange() : null;
       const replaceLayers =
         changed ||
         previous?.bars !== frame.bars ||
@@ -150,7 +169,7 @@
         lastBarTime = frame.bars.at(-1)?.time;
         if (
           frame.bars.length > 1 &&
-          (!previous?.bars.length || previous.symbol !== frame.symbol)
+          (!previous?.bars.length || previous.symbol !== frame.symbol || previous.timeframe !== frame.timeframe)
         ) {
           const desiredPixels =
             parseFloat(
@@ -196,13 +215,18 @@
         }
         markerCount = displayedMarkers;
       }
-      visibleEnd = controller.visibleRange()?.to;
+      if (changed) {
+        const savedLink = preferences?.viewport(frame);
+        if (savedLink) view.restoreLink(savedLink);
+      }
+      visibleRange = controller.visibleRange();
     });
     return () => {
       unsubscribe();
       detach();
       observer.disconnect();
       scheme.removeEventListener('change', applyTheme);
+      if (pendingRange !== undefined) cancelAnimationFrame(pendingRange);
       controller.destroy();
     };
   }
@@ -213,11 +237,13 @@
   aria-label={props.label ?? 'Price chart'}
   data-chart-levels={levelCount} data-chart-markers={markerCount}
   data-chart-last-bar={lastBarTime}
-  data-chart-view-end={visibleEnd}
+  data-chart-view-start={visibleRange?.from}
+  data-chart-view-end={visibleRange?.to}
 >
   <div
     {...presentation?.target('plot')}
     class:plot-height={true}
+    class:picking={props.pickCandle}
     bind:this={plot}
   ></div>
   <output aria-label="Chart readout">{readout || market}</output>
@@ -228,6 +254,7 @@
     min-width: 0;
     height: var(--trading-chart-height, 20rem);
   }
+  .picking { cursor: crosshair; }
   output {
     display: block;
     min-height: 1.5em;

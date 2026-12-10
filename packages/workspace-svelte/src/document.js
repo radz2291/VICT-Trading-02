@@ -5,20 +5,32 @@ export const chartDescriptor = {
   abi,
   events: [abi],
   rendererImplementationId: 'vict.trading.chart.svelte',
-  props: [{ name: 'label', type: 'string', default: 'Price chart' }],
-  outputs: [{ name: 'drawingIntent', payload: 'string' }],
+  props: [
+    { name: 'label', type: 'string', default: 'Price chart' },
+    { name: 'pickCandle', type: 'boolean', default: false },
+  ],
+  outputs: [
+    { name: 'drawingIntent', payload: 'string' },
+    { name: 'candlePicked', payload: 'string' },
+  ],
   styleTargets: ['root', 'plot'],
 };
 
 /** Reuse within a canonical UI document. Supply native action or local-state output bindings. */
-export function chartNode(id, label, drawingIntent) {
+export function chartNode(id, label, drawingIntent, selection) {
   return {
     id,
     kind: 'component',
     definitionId: chartDescriptor.id,
     revision: chartDescriptor.revision,
-    props: { label: { type: 'literal', value: label } },
-    outputs: drawingIntent ? { drawingIntent } : {},
+    props: {
+      label: { type: 'literal', value: label },
+      ...(selection && { pickCandle: selection.enabled }),
+    },
+    outputs: {
+      ...(drawingIntent && { drawingIntent }),
+      ...(selection && { candlePicked: selection.output }),
+    },
   };
 }
 

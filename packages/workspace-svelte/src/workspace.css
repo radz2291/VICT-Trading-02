@@ -232,6 +232,14 @@
 .trading-workspace .workspace-panel .section-label {
   font-weight: 600;
 }
+.trading-workspace .replay-date-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.trading-workspace .chart-url {
+  display: block;
+}
 .trading-workspace .workspace-panel pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

@@ -1,5 +1,7 @@
 # @vict-trading/chart-workspace
 
+Version 0.2.1 adds optional candle selection and viewport change callbacks to `createChart`. Marker-only overlays can use candle-aligned values as marker anchors without drawing a series line.
+
 G3-R version 0.2.0 adds an optional fourth presentation argument to `createChart`. `applyPresentation` updates chart colors, fonts, instrument price format, locale and optional UTC time formatter in place. `setData(bars, 'preserve')` retains an overlapping visible market-time interval. Existing one-argument calls fit the data. `visibleRange` and `setVisibleRange` support chart-linked contexts. Removed overlay handles remain inert across replacements and chart teardown.
 
 Headless chart-workspace capability: a [lightweight-charts](https://github.com/tradingview/lightweight-charts) **5.0.8** candlestick chart surface with a horizontal price-level drawing lifecycle (create / select / edit / drag-move / remove / undo / redo) and anchored price-coordinate mapping.
