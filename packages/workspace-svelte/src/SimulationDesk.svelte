@@ -13,7 +13,15 @@
   } from './simulation-declarations.js';
   import './simulation.css';
 
-  let { plan, config, instrument, timeframe, replayStart, close } = $props();
+  let {
+    plan,
+    config,
+    instrument,
+    timeframe,
+    replayStart,
+    close,
+    drafts = [],
+  } = $props();
   const uid = $props.id();
   let controller = $state.raw(),
     snapshot = $state.raw(),
@@ -29,9 +37,51 @@
       "function onBar(bar, api) {\n  if (api.state().position === 0) api.order('buy', 1);\n}",
     ),
     ruleInputs = $state('{}');
+  let ruleName = $state('Custom rule'),
+    ruleDraft = $state(''),
+    schedule = $state('manual'),
+    selectedSession = $state('1');
+  let ruleStamp = '',
+    sessionStamp = '';
+  const savedDrafts = $derived(
+    config.permissions && !config.permissions.includes('scripts.read')
+      ? []
+      : drafts,
+  );
+  const draftOptions = $derived([
+    { value: 'custom', label: 'Custom rule' },
+    ...savedDrafts.map((d) => ({ value: 'draft:' + d.id, label: d.name })),
+    ...(snapshot?.rule.draftId &&
+    !savedDrafts.some((d) => d.id === snapshot.rule.draftId)
+      ? [
+          {
+            value: 'draft:' + snapshot.rule.draftId,
+            label: snapshot.rule.name + ' (pinned copy)',
+          },
+        ]
+      : []),
+  ]);
   let unsubscribe,
     disposed = false;
   const state = $derived(snapshot?.state);
+  $effect(() => {
+    const next = snapshot;
+    if (!next?.state) return;
+    const session = next.state.executionId;
+    const stamp = JSON.stringify([session, next.rule]);
+    if (stamp !== ruleStamp) {
+      ruleStamp = stamp;
+      ruleName = next.rule.name;
+      ruleSource = next.rule.scriptSource;
+      ruleInputs = JSON.stringify(next.rule.inputs);
+      schedule = next.rule.automatic ? 'auto' : 'manual';
+      ruleDraft = next.rule.draftId ?? '';
+    }
+    if (session !== sessionStamp) {
+      sessionStamp = session;
+      selectedSession = String(next.session);
+    }
+  });
   const scope = $derived(state?.scope);
   const frame = $derived(snapshot?.frame);
   const last = $derived(frame?.bars?.at(-1));
@@ -70,7 +120,8 @@
     const v = {};
     for (const mode of modes) {
       v[mode + 'selected'] = active === mode;
-      v[mode + 'unavailable'] = busy || (active === mode && !!state && snapshot?.status !== 'failed');
+      v[mode + 'unavailable'] =
+        busy || (active === mode && !!state && snapshot?.status !== 'failed');
       for (const op of Object.keys(simulationActions)) {
         const key = packetKey(mode, op);
         const packet = { op, mode, stamp: stamp(state) };
@@ -86,15 +137,26 @@
         if (op === 'missed')
           packet.opportunityId = snapshot?.expiredOpportunity?.id ?? null;
         if (op === 'note') packet.text = observation;
-        if (op === 'rule')
-          Object.assign(packet, { source: ruleSource, inputs: ruleInputs });
+        if (op === 'rule' || op === 'saverule')
+          Object.assign(packet, {
+            source: ruleSource,
+            inputs: ruleInputs,
+            name: ruleName,
+            draftId: ruleDraft || null,
+            automatic: schedule === 'auto',
+          });
+        if (op === 'session') packet.select = Number(selectedSession);
+        const pending = !!snapshot?.pending || !!snapshot?.pendingRuleStep;
         v[key] = JSON.stringify(packet);
         v[key + 'disabled'] =
           busy ||
           !state ||
           active !== mode ||
-          (op === 'retry' ? !snapshot?.pending : !!snapshot?.pending) ||
-          (state?.finished && op !== 'retry') ||
+          (op === 'retry' ? !pending : op !== 'session' && pending) ||
+          (state?.finished && !['session', 'new', 'retry'].includes(op)) ||
+          (op === 'new' &&
+            (!state?.finished ||
+              snapshot?.session !== snapshot?.latestSession)) ||
           ((op === 'take' || op === 'decline') && !opp) ||
           (op === 'step' && !snapshot?.canAdvance) ||
           (['take', 'order', 'rule'].includes(op) && !snapshot?.canSubmit) ||
@@ -206,12 +268,27 @@
     busy = true;
     try {
       switch (op) {
+        case 'session':
+          return await controller.selectSession(value.select);
+        case 'new':
+          return await controller.newSession({ replayStart });
         case 'step':
-          return await controller.advance();
+          return await controller.advance({
+            allowRule:
+              !config.permissions ||
+              config.permissions.includes('simulation.' + mode + '.rule'),
+          });
         case 'finish':
           return await controller.finish();
         case 'retry':
-          return await controller.retryPending();
+          return await controller.retryPending({
+            allowRule:
+              !config.permissions ||
+              config.permissions.includes('simulation.' + mode + '.rule'),
+            allowAdvance:
+              !config.permissions ||
+              config.permissions.includes('simulation.' + mode + '.advance'),
+          });
         case 'note': {
           if (typeof value.text !== 'string' || !value.text.trim())
             return fail('INVALID_INPUT', 'Enter an observation first.');
@@ -219,6 +296,7 @@
           if (result.ok) observation = '';
           return result;
         }
+        case 'saverule':
         case 'rule': {
           let inputs;
           try {
@@ -237,7 +315,30 @@
               'INVALID_INPUT',
               'Enter rule source and a JSON object for its inputs.',
             );
-          return await controller.runRule({ scriptSource: value.source, inputs });
+          const pinned = {
+            scriptSource: value.source,
+            inputs,
+            name: value.name,
+            draftId: value.draftId,
+            automatic: value.automatic,
+          };
+          if (
+            pinned.draftId &&
+            !savedDrafts.some(
+              (d) => d.id === pinned.draftId && d.source === pinned.scriptSource,
+            ) &&
+            !(
+              current.rule.draftId === pinned.draftId &&
+              current.rule.scriptSource === pinned.scriptSource
+            )
+          )
+            return fail(
+              'SCRIPT_CHANGED',
+              'The saved draft changed. Select it again or edit a custom copy.',
+            );
+          return op === 'saverule'
+            ? await controller.saveRule(pinned)
+            : await controller.runRule(pinned);
         }
         case 'decline':
           return await controller.decline();
@@ -301,14 +402,28 @@
     if (name === 'Stop price') stop = value;
     if (name === 'Target price') target = value;
     if (name === 'Observation') observation = value;
-    if (name === 'Rule source') ruleSource = value;
+    if (name === 'Simulation session') selectedSession = value;
+    if (name === 'Saved script') {
+      ruleDraft = value.startsWith('draft:') ? value.slice(6) : '';
+      const draft = savedDrafts.find((item) => item.id === ruleDraft);
+      if (draft) {
+        ruleName = draft.name;
+        ruleSource = draft.source;
+      }
+    }
+    if (name === 'Rule name') ruleName = value;
+    if (name === 'Rule schedule') schedule = value;
+    if (name === 'Rule source') {
+      ruleSource = value;
+      ruleDraft = '';
+    }
     if (name === 'Rule inputs') ruleInputs = value;
   }
 </script>
 
 {#snippet controls(name)}<Fragment {plan} {name} {view} {dispatch}/>{/snippet}
-{#snippet field(name,value,widget='text')}
-  <FormField formId={uid} field={{name,label:name,widget,options:name==='Side'?[{value:'buy',label:'Buy'},{value:'sell',label:'Sell'}]:undefined}}
+{#snippet field(name,value,widget='text',options=undefined)}
+  <FormField formId={uid} field={{name,label:name,widget,options:name==='Side'?[{value:'buy',label:'Buy'},{value:'sell',label:'Sell'}]:options}}
     text={value} checked={false} onText={change} onChecked={()=>{}}/>
 {/snippet}
 
@@ -359,8 +474,12 @@
         </section>
       </div>
       <aside class="sim-actions" aria-label="Simulated decisions">
-        <header><h3>{modeName(active)}</h3><p>Fixture account · {scope.symbol}</p></header>
-        {#if snapshot.pending}<div class="workspace-warning">An unfinished command is waiting for recovery.{@render controls(active+'retry')}</div>{/if}
+        <header><h3>{modeName(active)}</h3><p>Fixture account · {scope.symbol} · Session {snapshot.session}</p></header>
+        {#if snapshot.latestSession>1}
+          <section>{#if snapshot.latestSession<=100}{@render field('Simulation session',selectedSession,'select',Array.from({length:snapshot.latestSession},(_,i)=>({value:String(i+1),label:'Session '+(i+1)+(i+1<snapshot.latestSession?' · finished':' · latest')})))}{:else}{@render field('Simulation session',selectedSession,'number')}<p>Sessions 1–{snapshot.latestSession}</p>{/if}{@render controls(active+'session')}</section>
+        {/if}
+        {#if state.finished && snapshot.session===snapshot.latestSession}{@render controls(active+'new')}{/if}
+        {#if snapshot.pending || snapshot.pendingRuleStep}<div class="workspace-warning">An unfinished command is waiting for recovery.{@render controls(active+'retry')}</div>{/if}
         {#if !state.finished}
           <div class="sim-order-fields">{@render field('Side',side,'select')}{@render field('Quantity',quantity)}{@render field('Stop price',stop)}{@render field('Target price',target)}</div>
           {@render controls(active+'order')}
@@ -373,7 +492,14 @@
             <details><summary>Expired opportunity</summary><p>{snapshot.expiredOpportunity.side.toUpperCase()} · {time(snapshot.expiredOpportunity.detectedAt)}</p>{@render controls(active+'expired')}</details>
           {/if}
           <section>{@render field('Observation',observation)}{@render controls(active+'observation')}</section>
-          <details><summary>Mechanical rule</summary>{@render field('Rule source',ruleSource,'json')}{@render field('Rule inputs',ruleInputs,'json')}{@render controls(active+'rule')}</details>
+          <details><summary>Mechanical rule</summary>
+            {@render field('Saved script',ruleDraft?'draft:'+ruleDraft:'custom','select',draftOptions)}
+            {@render field('Rule name',ruleName)}
+            {@render field('Rule source',ruleSource,'json')}{@render field('Rule inputs',ruleInputs,'json')}
+            {@render field('Rule schedule',schedule,'select',[{value:'manual',label:'On demand'},{value:'auto',label:'After each candle advance'}])}
+            {@render controls(active+'rule')}
+            <p data-rule-name={snapshot.rule.name}>Saved rule · {snapshot.rule.name} · {snapshot.rule.automatic?'After each candle advance':'On demand'}</p>
+          </details>
         {/if}
         <details open><summary>Execution assumptions</summary><dl class="compare-rows">
           <dt>Model</dt><dd>{state.modelId} · {state.fill.model}</dd>
@@ -384,7 +510,10 @@
           <dt>Account</dt><dd>{scope.accountId}</dd><dt>Stream</dt><dd>{scope.streamId}</dd><dt>Source revision</dt><dd>{scope.sourceRevision}</dd>
         </dl></details>
         <details><summary>Execution receipts ({state.receipts.length})</summary>{#each [...state.receipts].reverse() as r (r.commandId)}
-          <div class="sim-record" data-receipt={r.kind}><strong>{r.reason}</strong><small>{time(r.asOf)} · {r.commandId}</small></div>
+          {@const pin=snapshot.rulePins[r.commandId.split(':')[1]]}
+          <div class="sim-record" data-receipt={r.kind}><strong>{r.reason}</strong><small>{time(r.asOf)} · {r.commandId}</small>
+            {#if pin}<details><summary>Pinned rule · {pin.name}</summary><pre>{pin.scriptSource}</pre><small>Inputs · {JSON.stringify(pin.inputs)}</small></details>{/if}
+          </div>
         {/each}</details>
         {#if !state.finished}<details><summary>End simulation</summary><p>Finish advances to the fixture horizon, processes eligible fills and marks any remaining pending orders unfilled.</p>{@render controls(active+'finish')}</details>{/if}
       </aside>

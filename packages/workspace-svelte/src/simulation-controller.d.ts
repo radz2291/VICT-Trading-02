@@ -23,6 +23,13 @@ import type {
 
 export type WorkspaceSimulationMode = 'replay' | 'paper';
 export type WorkspaceRuleInputs = Record<string, string | number | boolean>;
+export interface WorkspaceSimulationRule {
+  draftId: string | null;
+  name: string;
+  scriptSource: string;
+  inputs: WorkspaceRuleInputs;
+  automatic: boolean;
+}
 export type WorkspaceSimulationOutcome =
   { ok: true; value?: unknown } | { ok: false; code: string; message: string };
 export type SimulationOpportunity = DecisionOpportunity & {
@@ -45,6 +52,11 @@ export interface SimulationControllerOptions {
 }
 
 export interface SimulationSnapshot {
+  session: number;
+  latestSession: number;
+  rule: WorkspaceSimulationRule;
+  rulePins: Record<string, WorkspaceSimulationRule>;
+  pendingRuleStep: boolean;
   mode: WorkspaceSimulationMode;
   status: 'loading' | 'ready' | 'saving' | 'failed';
   message: string;
@@ -75,20 +87,29 @@ export interface SimulationController {
   snapshot(): SimulationSnapshot;
   subscribe(listener: (snapshot: SimulationSnapshot) => void): () => void;
   setMode(mode: WorkspaceSimulationMode): Outcome;
+  selectSession(number: number): Outcome;
+  newSession(options?: { replayStart?: number }): Outcome;
   take(order: SimulationOrderInput): Outcome;
   decline(): Outcome;
   missed(): Outcome;
   note(text: string): Outcome;
-  runRule(request: {
+  saveRule(request: WorkspaceSimulationRule): Outcome;
+  runRule(request?: {
     scriptSource: string;
     inputs: WorkspaceRuleInputs;
+    draftId?: string | null;
+    name?: string;
+    automatic?: boolean;
   }): Outcome;
-  advance(): Outcome;
+  advance(options?: { allowRule?: boolean }): Outcome;
   finish(): Outcome;
-  retryPending(): Outcome;
+  retryPending(options?: {
+    allowRule?: boolean;
+    allowAdvance?: boolean;
+  }): Outcome;
   dispose(): void;
 }
 
 export declare function createSimulationController(
-  options: SimulationControllerOptions
+  options: SimulationControllerOptions,
 ): SimulationController;
