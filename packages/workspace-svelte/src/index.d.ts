@@ -49,11 +49,11 @@ export declare function createChartView(initialFrame: ChartFrame): ChartView;
 export declare function applyDrawingIntent(
   workspace: DrawingWorkspace,
   frame: ChartFrame,
-  encoded: unknown
+  encoded: unknown,
 ): MutationResult | Promise<MutationResult>;
 export declare function sameChartContext(
   a: ChartContext | undefined,
-  b: ChartContext | undefined
+  b: ChartContext | undefined,
 ): boolean;
 export declare const ChartScope: Component<{
   view: ChartView;
@@ -64,39 +64,62 @@ export declare const chartImplementation: UiSvelteComponentImplementation;
 export declare function chartNode(
   id: string,
   label: string,
-  drawingIntent?: UiOutputBinding
+  drawingIntent?: UiOutputBinding,
 ): UiNode;
 export declare function drawingButton(
   id: string,
   label: string,
   actionId: string,
   input?: Record<string, UiExpression>,
-  disabled?: UiExpression
+  disabled?: UiExpression,
 ): UiNode;
-export {createWorkspaceController} from './workspace-controller.js';
-export {createScriptController} from './script-controller.js';
+export { createWorkspaceController } from './workspace-controller.js';
+export { createScriptController } from './script-controller.js';
 export type * from './workspace-controller.js';
 export type * from './script-controller.js';
-import type {WorkspaceOptions,WorkspaceInstrument} from './workspace-controller.js';
-import type {UiDocument} from '@victframework/ui';
-import type {ApplicationPlan} from '@victframework/application';
+import type {
+  WorkspaceOptions,
+  WorkspaceInstrument,
+} from './workspace-controller.js';
+import type { UiDocument } from '@victframework/ui';
+import type { ApplicationPlan } from '@victframework/application';
 export interface TradingWorkspaceConfig extends WorkspaceOptions {
-  instruments:(WorkspaceInstrument & {name?:string})[];
-  title?:string;
-  sourceLabel?:string;
-  layout?:'side'|'below';
-  theme?:'light'|'dark';
-  permissions?:string[];
-  fill?:import('@vict-trading/trading-kit').FillAssumptions;
-  configureDocuments?:(documents:UiDocument[])=>UiDocument[]|void;
-  onActionResult?:(id:string,result:{ok:boolean;code?:string;message?:string})=>void;
+  instruments: (WorkspaceInstrument & { name?: string })[];
+  title?: string;
+  sourceLabel?: string;
+  layout?: 'side' | 'below';
+  theme?: 'light' | 'dark';
+  permissions?: string[];
+  fill?: import('@vict-trading/trading-kit').FillAssumptions;
+  configureDocuments?: (documents: UiDocument[]) => UiDocument[] | void;
+  onActionResult?: (
+    id: string,
+    result: { ok: boolean; code?: string; message?: string },
+  ) => void;
 }
-export declare const TradingWorkspace:Component<{config:TradingWorkspaceConfig}>;
-export declare const workspacePermissions:string[];
-export declare function workspaceDocuments():UiDocument[];
-export declare function compileWorkspace(documents?:UiDocument[]):ApplicationPlan;
-export declare function createWorkspaceDispatch(options:{
-  plan:ApplicationPlan; permissions?:string[];
-  handlers:Record<string,(input:string)=>{ok:boolean}|Promise<{ok:boolean}>>;
-  onResult?:(id:string,result:{ok:boolean;code?:string;message?:string})=>void;
-}):{dispose():void;execute(id:string,input:unknown):Promise<{ok:boolean;code?:string;message?:string}>};
+export declare const TradingWorkspace: Component<{
+  config: TradingWorkspaceConfig;
+}>;
+export declare const workspacePermissions: string[];
+export declare function workspaceDocuments(): UiDocument[];
+export declare function compileWorkspace(
+  documents?: UiDocument[],
+): ApplicationPlan;
+export declare function createWorkspaceDispatch(options: {
+  plan: ApplicationPlan;
+  permissions?: string[];
+  handlers: Record<
+    string,
+    (input: string) => { ok: boolean } | Promise<{ ok: boolean }>
+  >;
+  onResult?: (
+    id: string,
+    result: { ok: boolean; code?: string; message?: string },
+  ) => void;
+}): {
+  dispose(): void;
+  execute(
+    id: string,
+    input: unknown,
+  ): Promise<{ ok: boolean; code?: string; message?: string }>;
+};

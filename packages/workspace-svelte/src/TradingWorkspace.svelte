@@ -5,7 +5,7 @@
   import '@victframework/ui-svelte/catalog.css';
   import ChartScope from './ChartScope.svelte';
   import Fragment from './Fragment.svelte';
-  import {compileWorkspace,workspaceDocuments} from './fragments.js';
+  import {compileWorkspace,workspaceDocuments,workspacePermissions} from './fragments.js';
   import {createWorkspaceDispatch} from './commands.js';
   import {createWorkspaceController} from './workspace-controller.js';
   import {createScriptController} from './script-controller.js';
@@ -16,6 +16,7 @@
   const settings=untrack(()=>config);
   const documents=workspaceDocuments();
   const plan=compileWorkspace(settings.configureDocuments?.(documents) ?? documents);
+  const canEditScripts=(settings.permissions??workspacePermissions).includes('scripts.write');
   let workspace=$state.raw(), scripts=$state.raw(), market=$state.raw(), library=$state.raw(), dispatcher;
   let panel=$state(''), note=$state(''), price=$state(''), replayTime=$state(''), inputs=$state('{}'), range=$state('200');
   let warning=$state(''), problem=$state(''), comparisonId=$state('');
@@ -23,14 +24,22 @@
   const utc=value=>Number.isFinite(value)?new Date(value*1000).toISOString().slice(0,16).replace('T',' ')+' UTC':'—';
   const accepted=()=>({ok:true});
   const refused=(message)=>({ok:false,code:'INVALID_INPUT',message});
-  const openPanel=name=>{panel=panel===name?'':name;return accepted()};
+  const openPanel=async name=>{
+    if(panel==='Scripts' && library?.dirty){
+      const saved=await dispatcher.execute('trading.savescript',{value:''});
+      if(!saved.ok)return saved;
+    }
+    panel=panel===name?'':name;return accepted();
+  };
   const option=(value,label)=>({value:String(value),label});
+  const formatValue=value=>value==null?'—':typeof value==='object'?JSON.stringify(value):String(value);
   const instrument=$derived(settings.instruments.find(item=>item.symbol===market?.symbol));
   const bars=$derived(market?.frame?.bars ?? []);
   const candle=$derived(bars.at(-1));
   const run=$derived(library?.selectedRun);
   const view=$derived({
     symbol:market?.symbol??'',instruments:settings.instruments.map(item=>option(item.symbol,item.symbol)),
+    tf0:market?.timeframe==='15m',tf1:market?.timeframe==='1h',tf2:market?.timeframe==='4h',
     levels:(market?.levels??[]).map((v,i)=>option(v.id,(v.note || 'Level '+(i+1))+' · '+number(v.price,instrument?.precision))),
     levelId:market?.selectedId??'',noUndo:!market?.canUndo,noRedo:!market?.canRedo,
     templates:(library?.templates??[]).map(v=>option(v,v)),templateHint:'Add indicator',
@@ -46,7 +55,7 @@
     note=level?.note??'';
   });
   function selectLevel(id){
-    const {symbol,timeframe,contextId}=workspace.view.captureLink() ?? {};
+    const {symbol,timeframe,contextId}=workspace.snapshot().frame;
     return workspace.draw(JSON.stringify({kind:'select',id,symbol,timeframe,contextId}));
   }
   function saveLevel(){
@@ -62,13 +71,13 @@
   function handlers(){
     const methods={
       instrument:v=>workspace.setSymbol(v),timeframe:v=>workspace.setTimeframe(v),
-      drawings:()=>openPanel('Drawings'),replay:()=>openPanel('Replay'),scripts:()=>openPanel('Scripts'),close:()=>{panel='';return accepted()},
+      drawings:()=>openPanel('Drawings'),replay:()=>openPanel('Replay'),scripts:()=>openPanel('Scripts'),close:()=>openPanel(''),
       draw:v=>workspace.draw(v),addLevel:()=>workspace.addLevel(),selectLevel,saveLevel,removeLevel:()=>workspace.removeLevel(),
       undo:()=>workspace.undo(),redo:()=>workspace.redo(),
       startReplay,step:()=>workspace.stepReplay(),play:()=>workspace.playReplay(),pause:()=>workspace.pauseReplay(),
       reset:()=>workspace.resetReplay(),restore:()=>workspace.restoreReplay(),current:()=>workspace.returnToCurrent(),
-      template:v=>scripts.add(v),selectDraft:v=>scripts.selectDraft(v),saveScript:()=>scripts.save(),removeScript:()=>scripts.remove(),
-      run:()=>scripts.run({inputs,rangeBars:Number(range)}),selectRun:v=>scripts.selectRun(v),selectPlot:v=>scripts.selectPlot(v),
+      template:v=>scripts.add(v),selectDraft:v=>library.dirty&&!canEditScripts?{ok:false,code:'DATA_UNAUTHORIZED',message:'Saving the draft requires scripts.write.'}:scripts.selectDraft(v),saveScript:()=>scripts.save(),removeScript:()=>scripts.remove(),
+      run:()=>library.dirty&&!canEditScripts?{ok:false,code:'DATA_UNAUTHORIZED',message:'Saving the draft requires scripts.write.'}:scripts.run({inputs,rangeBars:Number(range)}),selectRun:v=>scripts.selectRun(v),selectPlot:v=>scripts.selectPlot(v),
       compare:async v=>{const r=await scripts.compare(run?.id,v);if(r?.ok)comparisonId=v;return r}
     };
     return Object.fromEntries(Object.entries(methods).map(([name,fn])=>['trading.'+name.toLowerCase(),fn]));
@@ -96,14 +105,14 @@
     if(field==='Price')price=value;
     if(field==='Note')note=value;
     if(field==='Start time (UTC)')replayTime=value;
-    if(field==='Name')scripts.edit({name:value});
-    if(field==='Source')scripts.edit({source:value});
+    if(field==='Name'&&canEditScripts)scripts.edit({name:value});
+    if(field==='Source'&&canEditScripts)scripts.edit({source:value});
     if(field==='Inputs')inputs=value;
     if(field==='Bars')range=value;
   }
   function handleKey(event){
     if(event.key==='Escape' && panel && !document.querySelector('[data-select-content][data-state="open"]')){
-      panel='';
+      void dispatch('trading.close',{value:''});
     }
   }
 </script>
@@ -112,7 +121,7 @@
   <Fragment {plan} {name} {view} {dispatch}/>
 {/snippet}
 {#snippet field(label,text,widget='text')}
-  <FormField formId={uid} field={{name:label,label,widget}} text={text??''} checked={false} onText={changeText} onChecked={()=>{}}/>
+  <FormField formId={uid} field={{name:label,label,widget}} text={text??''} checked={false} disabled={['Name','Source'].includes(label)&&!canEditScripts} onText={changeText} onChecked={()=>{}}/>
 {/snippet}
 
 <section class="trading-workspace" class:theme-dark={settings.theme==='dark'} class:below={settings.layout==='below'} data-timeframe={market?.timeframe} aria-label={settings.title??'Trading workspace'} onkeydown={handleKey}>
@@ -181,14 +190,36 @@
                   {/if}
                   {#if run}
                     <div class="result-summary"><strong>{run.draftName}</strong><span>{run.status}</span></div>
-                    <small>{run.timeframe} · {run.rangeBars} bars · {utc(run.toTime)}</small>
+                    <small>{run.assumptions?.symbol} · {run.timeframe} · {run.rangeBars} bars · {utc(run.toTime)}</small>
                     {#if run.errorMessage}<p class="workspace-warning">{run.errorMessage}</p>{/if}
                     {#if run.stats}<dl class="run-stats">{#each Object.entries(run.stats) as [key,value]}
                       {#if typeof value==='number'}<div><dt>{key.replace(/([A-Z])/g,' $1')}</dt><dd>{number(value,Number.isInteger(value)?0:2)}</dd></div>{/if}
                     {/each}</dl>{/if}
                     {#if library.plotNames?.length}{@render controls('plots')}{/if}
+                    <details><summary>Run assumptions</summary><dl class="compare-rows">
+                      <dt>Range (UTC)</dt><dd>{utc(run.fromTime)} – {utc(run.toTime)}</dd>
+                      <dt>Inputs</dt><dd>{formatValue(run.inputs)}</dd>
+                      <dt>Fill model</dt><dd>{formatValue(run.assumptions?.fill)}</dd>
+                      <dt>Engine</dt><dd>{formatValue(run.assumptions?.engine)}</dd>
+                      <dt>Script revision</dt><dd>{run.draftRevision}</dd>
+                    </dl></details>
+                    <details><summary>Simulated fills ({run.trades?.length??0})</summary>
+                      {#each run.trades??[] as trade}<p>{utc(trade.fillBarTime)} · {trade.side} {trade.size} at {trade.fillPrice}</p>
+                      {:else}<p>No simulated fills in this run.</p>{/each}
+                    </details>
+                    <details><summary>Signals</summary>
+                      {#each Object.entries(run.signals??{}) as [name,values]}
+                        <p>{name} · {values.filter(value=>value===1).length} signals</p>
+                      {:else}<p>No signals in this run.</p>{/each}
+                    </details>
                     {#if view.comparisons.length}{@render controls('comparisons')}{/if}
-                    {#if library.comparison}<details open><summary>Run comparison</summary><pre>{JSON.stringify(library.comparison,null,2)}</pre></details>{/if}
+                    {#if library.comparison}<details open><summary>Run comparison</summary>
+                      {#if library.comparison.changedFields.length}
+                        <dl class="compare-rows">{#each library.comparison.rows.filter(row=>row.changed) as row}
+                          <div><dt>{row.field.replace(/([A-Z])/g,' $1')}</dt><dd>{formatValue(row.first)} → {formatValue(row.second)}</dd></div>
+                        {/each}</dl>
+                      {:else}<p>Inputs, execution assumptions and results match.</p>{/if}
+                    </details>{/if}
                   {/if}
                 {/if}
               </aside>
